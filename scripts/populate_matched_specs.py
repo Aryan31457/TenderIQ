@@ -1,7 +1,9 @@
 import sys
 import json
 from pathlib import Path
-sys.path.insert(0, r"C:\Users\user\Desktop\Work\Automation\Master_Scraper")
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 from core.database import ConsIntDatabase
 
 db = ConsIntDatabase()

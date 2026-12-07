@@ -124,6 +124,7 @@ Edit `.env` and set your keys (`AI_PROVIDER`, `GEMINI_API_KEY`, optional `VLM_*`
 ### 3. Verify Installation
 ```powershell
 .\venv\Scripts\python.exe healthcheck.py
+.\venv\Scripts\python.exe -m unittest tests\test_core_smoke.py
 ```
 Expected output:
 ```text
@@ -174,7 +175,7 @@ Run manually:
 ```
 Or register a daily 06:00 AM Windows Task Scheduler job:
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\register_task_scheduler.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\windows\register_task_scheduler.ps1
 ```
 
 ---
@@ -257,8 +258,14 @@ Master_Scraper/
 │   ├── kppp.py                  # Karnataka KPPP REST adapter
 │   ├── gem.py                   # GeM BidPlus adapter
 │   └── psu.py                   # ISRO, NHPC, BSNL, GAIL, ONGC, PowerGrid, MSTC, SAIL
+├── scripts/
+│   ├── windows/                 # Windows .bat & Task Scheduler helper scripts
+│   └── *.py                     # Maintenance, DB cleanup & batch-scrape utilities
+├── tests/
+│   ├── test_core_smoke.py       # Offline unit & smoke test suite
+│   └── test_*.py                # Integration & matcher verification scripts
 ├── data/                        # Docker Compose persistent SQLite directory
 ├── downloads/                   # Downloaded tender documents (gitignored)
 ├── exports/                     # Timestamped CSV / XLSX / JSON exports (gitignored)
-└── logs/                        # Sync status & worker logs (gitignored)
+└── logs/                        # Sync status, cron & worker logs (gitignored)
 ```

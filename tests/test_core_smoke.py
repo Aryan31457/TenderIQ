@@ -1,0 +1,115 @@
+import gc
+import os
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timedelta
+from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from core.background_sync import BackgroundSyncManager
+from core.database import ConsIntDatabase, parse_closing_date
+from core.matcher import ConsIntKeywordMatcher
+from core.registry import PortalRegistry
+
+
+class CoreSmokeTests(unittest.TestCase):
+    def test_registry_loads_bundled_portals(self):
+        registry = PortalRegistry()
+        portals = registry.get_all()
+        self.assertGreaterEqual(len(portals), 50)
+        self.assertIn("NIC_GePNIC", registry.list_patterns())
+
+    def test_matcher_positive_and_negative(self):
+        matcher = ConsIntKeywordMatcher()
+        self.assertGreater(len(matcher.rules), 100)
+
+        pos = matcher.evaluate_tender(
+            {
+                "Title": "Implementation of HMIS and ABDM Integration for Hospital",
+                "Organisation Chain": "Ministry of Health",
+            }
+        )
+        self.assertTrue(pos["is_matched"])
+
+        neg = matcher.evaluate_tender(
+            {
+                "Title": "Construction of concrete road and culvert drain",
+                "Organisation Chain": "Public Works Department",
+            }
+        )
+        self.assertFalse(neg["is_matched"])
+
+    def test_parse_closing_date_variants(self):
+        self.assertIsNotNone(parse_closing_date("2026-12-03T13:00:00Z"))
+        self.assertIsNotNone(parse_closing_date("05-Dec-2026 05:00 PM"))
+        self.assertIsNotNone(parse_closing_date("04-01-2027 16:30:00"))
+        self.assertIsNotNone(parse_closing_date("05.12.2026"))
+        self.assertIsNotNone(parse_closing_date("Dec 15 2026 3:00:00:000PM"))
+        self.assertIsNotNone(parse_closing_date("Monday, December 7, 2026 2:00:00 PM"))
+        self.assertIsNone(parse_closing_date(""))
+        self.assertIsNone(parse_closing_date("Refer NIT"))
+
+    def test_database_fresh_init_and_expired_cleanup(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
+            db = ConsIntDatabase(db_path=Path(td) / "nested" / "smoke.db")
+            past = (datetime.now() - timedelta(days=5)).strftime("%d-%b-%Y %I:%M %p")
+            future = (datetime.now() + timedelta(days=10)).strftime("%d-%b-%Y %I:%M %p")
+
+            exp_id = db.upsert_tender(
+                {
+                    "portal_id": "p1",
+                    "source_portal": "Portal 1",
+                    "Tender ID": "T_EXPIRED",
+                    "Title": "Expired Tender",
+                    "Closing Date": past,
+                }
+            )
+            tgt_exp_id = db.upsert_tender(
+                {
+                    "portal_id": "p1",
+                    "source_portal": "Portal 1",
+                    "Tender ID": "T_TARGET_EXPIRED",
+                    "Title": "Expired Target Tender",
+                    "Closing Date": past,
+                }
+            )
+            db.set_target_status(tgt_exp_id, True)
+            db.upsert_tender(
+                {
+                    "portal_id": "p1",
+                    "source_portal": "Portal 1",
+                    "Tender ID": "T_ACTIVE",
+                    "Title": "Active Tender",
+                    "Closing Date": future,
+                }
+            )
+
+            summary = db.get_expired_summary()
+            self.assertEqual(summary["expired_non_target"], 1)
+            self.assertEqual(summary["expired_targets"], 1)
+
+            deleted = db.delete_expired_tenders(include_targets=False)
+            self.assertEqual(deleted, 1)
+            remaining_ids = {t["id"] for t in db.get_all_tenders(limit=10)}
+            self.assertNotIn(exp_id, remaining_ids)
+            self.assertIn(tgt_exp_id, remaining_ids)
+
+            with db.get_connection() as conn:
+                cnt = conn.execute("SELECT COUNT(*) FROM portal_scrape_audit").fetchone()[0]
+                self.assertEqual(cnt, 0)
+            conn.close()
+            del db
+            gc.collect()
+
+    def test_pid_liveness_check(self):
+        mgr = BackgroundSyncManager()
+        self.assertTrue(mgr._is_pid_alive(os.getpid()))
+        self.assertFalse(mgr._is_pid_alive(999999))
+
+
+if __name__ == "__main__":
+    unittest.main()

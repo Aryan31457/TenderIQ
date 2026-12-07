@@ -1,6 +1,8 @@
 import sys
 from pathlib import Path
-sys.path.insert(0, r"C:\Users\user\Desktop\Work\Automation\Master_Scraper")
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 from playwright.sync_api import sync_playwright
 from core.captcha import solve_captcha_with_ai
 from core.parser import parse_tender_detail_page

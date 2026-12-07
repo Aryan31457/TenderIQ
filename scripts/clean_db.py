@@ -1,7 +1,14 @@
 import sqlite3
+import sys
 from pathlib import Path
 
-db_path = Path(r"C:\Users\user\Desktop\Work\Automation\Master_Scraper\consint_tenders.db")
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from config import DATABASE_PATH
+
+db_path = Path(DATABASE_PATH)
 conn = sqlite3.connect(db_path)
 cursor = conn.cursor()
 

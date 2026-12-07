@@ -12,13 +12,14 @@ sys.path.insert(0, str(BASE_DIR))
 from master_scraper import MasterScraper
 from core.matcher import ConsIntKeywordMatcher
 from core.database import ConsIntDatabase
-from config import EXPORTS_DIR
+from config import EXPORTS_DIR, LOGS_DIR
 
+LOGS_DIR.mkdir(parents=True, exist_ok=True)
 logging.basicConfig(
     level=logging.INFO,
     format="[%(asctime)s] [%(levelname)s] %(message)s",
     handlers=[
-        logging.FileHandler(BASE_DIR / "daily_cron.log", encoding="utf-8"),
+        logging.FileHandler(LOGS_DIR / "daily_cron.log", encoding="utf-8"),
         logging.StreamHandler(sys.stdout)
     ]
 )

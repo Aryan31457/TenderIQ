@@ -1,13 +1,20 @@
 import glob
 import json
+import sys
 from pathlib import Path
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from config import EXPORTS_DIR
 from core.database import ConsIntDatabase
 from core.matcher import ConsIntKeywordMatcher
 
 db = ConsIntDatabase()
 matcher = ConsIntKeywordMatcher()
 
-export_files = glob.glob(str(Path(__file__).resolve().parent / "exports" / "*.json"))
+export_files = glob.glob(str(EXPORTS_DIR / "*.json"))
 print(f"Found {len(export_files)} existing export runs to ingest...")
 
 total_ingested = 0
