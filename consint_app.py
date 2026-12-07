@@ -316,16 +316,19 @@ with st.sidebar:
     st.caption("Opportunities Marketplace")
     st.markdown("---")
 
+    nav_labels = {
+        "marketplace": "🛍️ Opportunities Marketplace",
+        "target": f"⭐ Target Pipeline ({target_cnt})",
+        "closing": "🔥 Closing Soon (< 7 Days)",
+        "explorer": "📑 Segregation & Explorer (Tender247)",
+        "portals": "🌐 Portals & Health",
+        "kb": "🏷️ Keyword Knowledge Base",
+    }
     nav = st.radio(
         "Navigation",
-        [
-            "🛍️ Opportunities Marketplace",
-            f"⭐ Target Pipeline ({target_cnt})",
-            "🔥 Closing Soon (< 7 Days)",
-            "📑 Segregation & Explorer (Tender247)",
-            "🌐 Portals & Health",
-            "🏷️ Keyword Knowledge Base"
-        ]
+        list(nav_labels.keys()),
+        format_func=lambda k: nav_labels[k],
+        key="main_nav",
     )
 
     st.markdown("---")
@@ -586,7 +589,7 @@ def render_export_buttons(data_list: list, filename_prefix: str):
 
 
 # VIEW 1: UNIFIED OPPORTUNITIES MARKETPLACE (INTEGRATED ALL, HIGH MATCH & LOW MATCH)
-if nav == "🛍️ Opportunities Marketplace":
+if nav == "marketplace":
     # INTEGRATED SEGMENTED FILTER AT TOP
     st.markdown("### 🛍️ Opportunities Feed")
 
@@ -733,7 +736,7 @@ if nav == "🛍️ Opportunities Marketplace":
         render_export_buttons(tenders_data, "consint_marketplace_opportunities")
 
 # VIEW 2: DEDICATED TARGET PIPELINE (CRM VIEW)
-elif nav.startswith("⭐ Target Pipeline"):
+elif nav == "target":
     st.subheader("⭐ Target Pipeline & CRM")
     st.markdown("Your active sales pipeline of bookmarked government tenders categorized by deal stage.")
 
@@ -782,7 +785,7 @@ elif nav.startswith("⭐ Target Pipeline"):
         render_export_buttons(target_tenders, "consint_target_pipeline")
 
 # VIEW 3: URGENT CLOSING SOON (< 7 DAYS)
-elif nav == "🔥 Closing Soon (< 7 Days)":
+elif nav == "closing":
     st.subheader("🔥 Urgent: Tenders Closing Within 7 Days")
     st.markdown("Time-sensitive tenders requiring immediate qualification and bid decision.")
 
@@ -800,7 +803,7 @@ elif nav == "🔥 Closing Soon (< 7 Days)":
         render_export_buttons(urgent_tenders, "consint_urgent_closing_soon")
 
 # VIEW 4: SEGREGATION & EXPLORER (TENDER247 MODEL)
-elif nav == "📑 Segregation & Explorer (Tender247)":
+elif nav == "explorer":
     st.subheader("📑 Tender Segregation & Market Explorer (Tender247 Architecture)")
     st.markdown("Multi-dimensional classification of tenders by **Budget Scale**, **Solution Vertical**, **Buyer Hierarchy**, and **Timeline Urgency**.")
 
@@ -887,7 +890,7 @@ elif nav == "📑 Segregation & Explorer (Tender247)":
         """)
 
 # VIEW 5: PORTALS & HEALTH
-elif nav == "🌐 Portals & Health":
+elif nav == "portals":
     st.subheader("🌐 Official Government Portals Coverage & Diagnostics")
     st.markdown("Live audit breakdown of all **53 government & PSU tender portals**: operational status, extracted volume, and exact root cause for non-working portals.")
 
@@ -1013,7 +1016,7 @@ elif nav == "🌐 Portals & Health":
             st.dataframe(pd.DataFrame(all_rows), use_container_width=True, hide_index=True)
 
 # VIEW 6: KEYWORD KNOWLEDGE BASE (3-LAYER PAN-INDIA MASTER + LIVE EDITOR)
-elif nav == "🏷️ Keyword Knowledge Base":
+elif nav == "kb":
     st.subheader("🏷️ PAN-India Keyword & Authority Knowledge Base")
     st.markdown(
         "Three-layer reusable intelligence database powering **Layer 1 (Authority Discovery)**, "
@@ -1118,7 +1121,6 @@ elif nav == "🏷️ Keyword Knowledge Base":
                                 except Exception:
                                     pass
                             matcher.load_rules()
-                            st.cache_resource.clear()
                             st.session_state["kb_flash"] = f"Keyword '{res['keyword']}' {res['action']} in Knowledge Base and active matcher reloaded!"
                             st.rerun()
                         else:
@@ -1151,7 +1153,6 @@ elif nav == "🏷️ Keyword Knowledge Base":
                     res = kb.add_authority(auth_grp, auth_state, auth_entity, auth_aliases, source="Custom")
                     if res.get("success"):
                         matcher.load_rules()
-                        st.cache_resource.clear()
                         st.session_state["kb_flash"] = f"Authority '{res['entity_name']}' added to Layer 1 Knowledge Base!"
                         st.rerun()
                     else:
@@ -1318,7 +1319,6 @@ elif nav == "🏷️ Keyword Knowledge Base":
                 if st.button("🗑️ Remove Selected Custom Keyword"):
                     if kb.delete_keyword(del_opts[sel_del]):
                         matcher.load_rules()
-                        st.cache_resource.clear()
                         st.session_state["kb_flash"] = "Custom keyword removed."
                         st.rerun()
 

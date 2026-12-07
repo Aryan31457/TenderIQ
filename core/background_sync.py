@@ -23,7 +23,8 @@ SYNC_STATUS_PATH = LOGS_DIR / "sync_status.json"
 AUTO_SYNC_COOLDOWN_SECONDS = int(os.getenv("AUTO_SYNC_COOLDOWN_SECONDS", "1800"))
 AUTO_SYNC_LIMIT_PER_PORTAL = int(os.getenv("AUTO_SYNC_LIMIT_PER_PORTAL", "10"))
 AUTO_SYNC_MAX_PAGES = int(os.getenv("AUTO_SYNC_MAX_PAGES", "3"))
-AUTO_SYNC_WORKERS = int(os.getenv("AUTO_SYNC_WORKERS", "4"))
+_DEFAULT_WORKERS = "4" if os.name == "nt" else "1"
+AUTO_SYNC_WORKERS = int(os.getenv("AUTO_SYNC_WORKERS", _DEFAULT_WORKERS))
 
 
 def _read_status_file() -> Dict[str, Any]:
