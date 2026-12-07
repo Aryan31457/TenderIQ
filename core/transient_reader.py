@@ -3,12 +3,17 @@ import shutil
 import tempfile
 from pathlib import Path
 from typing import Optional, Callable
-from pypdf import PdfReader
+try:
+    from pypdf import PdfReader
+except ImportError:
+    PdfReader = None
 
 def read_transient_pdf_text(pdf_path: str, max_pages: int = 5) -> str:
     """
     Extracts text from a local PDF using pypdf up to max_pages.
     """
+    if PdfReader is None:
+        return ""
     extracted_text = []
     try:
         reader = PdfReader(pdf_path)
