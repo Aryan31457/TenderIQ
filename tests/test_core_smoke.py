@@ -12,6 +12,7 @@ if str(ROOT_DIR) not in sys.path:
 
 from core.background_sync import BackgroundSyncManager
 from core.database import ConsIntDatabase, parse_closing_date
+from core.db_backend import translate_sql_for_postgres
 from core.matcher import ConsIntKeywordMatcher
 from core.registry import PortalRegistry
 
@@ -109,6 +110,28 @@ class CoreSmokeTests(unittest.TestCase):
         mgr = BackgroundSyncManager()
         self.assertTrue(mgr._is_pid_alive(os.getpid()))
         self.assertFalse(mgr._is_pid_alive(999999))
+
+    def test_postgres_sql_translation(self):
+        ddl = "CREATE TABLE t (id INTEGER PRIMARY KEY AUTOINCREMENT, flag BOOLEAN DEFAULT 0)"
+        pg_ddl = translate_sql_for_postgres(ddl)
+        self.assertIn("SERIAL PRIMARY KEY", pg_ddl)
+        self.assertIn("SMALLINT DEFAULT 0", pg_ddl)
+
+        q = """
+        SELECT t.*,
+               GROUP_CONCAT(DISTINCT tm.keyword || ' (' || ROUND(tm.similarity_score, 0) || '% via ' || tm.matched_field || ')') AS kws
+        FROM tenders t WHERE t.id = ? AND t.title != '?'
+        """
+        pg_q = translate_sql_for_postgres(q)
+        self.assertIn("STRING_AGG(DISTINCT (", pg_q)
+        self.assertIn("ROUND(CAST(tm.similarity_score AS NUMERIC), 0)", pg_q)
+        self.assertIn("t.id = %s", pg_q)
+        self.assertIn("t.title != '?'", pg_q)
+
+        ins = "INSERT OR IGNORE INTO kb_keywords (keyword) VALUES (?)"
+        pg_ins = translate_sql_for_postgres(ins)
+        self.assertTrue(pg_ins.startswith("INSERT INTO kb_keywords"))
+        self.assertIn("ON CONFLICT DO NOTHING", pg_ins)
 
 
 if __name__ == "__main__":

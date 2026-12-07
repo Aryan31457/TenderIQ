@@ -11,7 +11,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from config import DATABASE_PATH, EXCEL_PATH, KEYWORDS_CSV_PATH
+from config import DATABASE_PATH, DATABASE_URL, EXCEL_PATH, KEYWORDS_CSV_PATH
+from core.db_backend import is_postgres_url, open_db_connection
 
 MASTER_DIR = Path(KEYWORDS_CSV_PATH).resolve().parent
 MASTER_WORKBOOK_PATH = MASTER_DIR / "ConsInt_PAN_India_Tender_Keyword_Master.xlsx"
@@ -403,18 +404,23 @@ class KeywordKnowledgeBase:
       - Layer 3: Scope & Product Mapping (CIPHR, ConsintIQ, ConsintRisk, DocInsight, Cross-cutting)
     """
 
-    def __init__(self, db_path: Optional[Path] = None, csv_path: Optional[Path] = None):
+    def __init__(self, db_path: Optional[Path] = None, csv_path: Optional[Path] = None, database_url: Optional[str] = None):
+        if database_url is not None:
+            self.database_url = database_url.strip()
+        elif db_path is not None:
+            self.database_url = ""
+        else:
+            self.database_url = DATABASE_URL
+        self.is_postgres = is_postgres_url(self.database_url)
         self.db_path = Path(db_path or DATABASE_PATH)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.is_postgres:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.csv_path = Path(csv_path or KEYWORDS_CSV_PATH)
         self.init_schema()
         self.seed_defaults()
 
     def get_connection(self):
-        conn = sqlite3.connect(self.db_path, timeout=30.0)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute("PRAGMA busy_timeout=30000;")
+        conn, _ = open_db_connection(db_path=self.db_path, database_url=self.database_url)
         return conn
 
     def init_schema(self):
@@ -533,9 +539,22 @@ class KeywordKnowledgeBase:
         with self.get_connection() as conn:
             c = conn.cursor()
 
+            # Fast-path skip when KB is already populated (saves hundreds of RTTs on remote Postgres)
+            try:
+                kw_cnt = c.execute("SELECT COUNT(*) FROM kb_keywords").fetchone()[0]
+                auth_cnt = c.execute("SELECT COUNT(*) FROM kb_authorities").fetchone()[0]
+                tt_cnt = c.execute("SELECT COUNT(*) FROM kb_tender_types").fetchone()[0]
+                cat_cnt = c.execute("SELECT COUNT(*) FROM kb_category_mappings").fetchone()[0]
+                bool_cnt = c.execute("SELECT COUNT(*) FROM kb_boolean_queries").fetchone()[0]
+                if kw_cnt > 0 and auth_cnt > 0 and tt_cnt > 0 and cat_cnt > 0 and bool_cnt > 0:
+                    return
+            except Exception:
+                pass
+
             # 2. Seed kb_keywords from Master CSV
             if self.csv_path.exists():
                 df = pd.read_csv(self.csv_path)
+                kw_batch = []
                 for _, row in df.iterrows():
                     kw = str(row.get("keyword", "")).strip()
                     if not kw or pd.isna(row.get("keyword")):
@@ -549,56 +568,76 @@ class KeywordKnowledgeBase:
                     if require_any == "nan":
                         require_any = ""
                     category = csv_categories.get(kw_l) or self._infer_category(product, kw)
+                    kw_batch.append((kw, kw_l, category, product, use_case, tier, match_type, require_any))
 
-                    c.execute("""
+                c.executemany(
+                    """
                     INSERT OR IGNORE INTO kb_keywords (
                         keyword, keyword_lower, category, product, use_case, tier, match_type, require_any, layer, source
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Layer 3: Scope & Product Mapping', 'Built-in')
-                    """, (kw, kw_l, category, product, use_case, tier, match_type, require_any))
+                    """,
+                    kw_batch,
+                )
 
             # 3. Seed kb_authorities (Central + State Common + 28 States & 8 UTs)
-            for item in CENTRAL_AUTHORITIES + STATE_COMMON_CATEGORIES:
-                c.execute("""
+            c.executemany(
+                """
                 INSERT OR IGNORE INTO kb_authorities (
                     authority_group, state_or_ut, entity_name, aliases, layer, source
                 ) VALUES (?, ?, ?, ?, 'Layer 1: Authority Discovery', 'Built-in')
-                """, (item["authority_group"], item["state_or_ut"], item["entity_name"], item["aliases"]))
+                """,
+                [
+                    (item["authority_group"], item["state_or_ut"], item["entity_name"], item["aliases"])
+                    for item in CENTRAL_AUTHORITIES + STATE_COMMON_CATEGORIES
+                ],
+            )
 
-            for st_item in STATE_WISE_AUTHORITIES:
-                c.execute("""
+            c.executemany(
+                """
                 INSERT OR IGNORE INTO kb_authorities (
                     authority_group, state_or_ut, entity_name, aliases, layer, source
                 ) VALUES (?, ?, ?, ?, 'Layer 1: Authority Discovery', 'Built-in')
-                """, (
-                    "State / UT Authority Discovery",
-                    st_item["state_or_ut"],
-                    f"{st_item['state_or_ut']} Health Authorities",
-                    st_item["aliases"],
-                ))
+                """,
+                [
+                    (
+                        "State / UT Authority Discovery",
+                        st_item["state_or_ut"],
+                        f"{st_item['state_or_ut']} Health Authorities",
+                        st_item["aliases"],
+                    )
+                    for st_item in STATE_WISE_AUTHORITIES
+                ],
+            )
 
             # 4. Seed kb_tender_types (Layer 2)
-            for t_item in TENDER_DISCOVERY_KEYWORDS:
-                c.execute("""
+            c.executemany(
+                """
                 INSERT OR IGNORE INTO kb_tender_types (
                     keyword, sub_category, layer, source
                 ) VALUES (?, ?, 'Layer 2: Tender Discovery', 'Built-in')
-                """, (t_item["keyword"], t_item["sub_category"]))
+                """,
+                [(t_item["keyword"], t_item["sub_category"]) for t_item in TENDER_DISCOVERY_KEYWORDS],
+            )
 
             # 5. Seed kb_category_mappings (28 business categories)
-            for m_item in BUSINESS_CATEGORY_MAPPINGS:
-                c.execute("""
+            c.executemany(
+                """
                 INSERT OR IGNORE INTO kb_category_mappings (
                     business_category, primary_keywords, source
                 ) VALUES (?, ?, 'Built-in')
-                """, (m_item["business_category"], m_item["primary_keywords"]))
+                """,
+                [(m_item["business_category"], m_item["primary_keywords"]) for m_item in BUSINESS_CATEGORY_MAPPINGS],
+            )
 
             # 6. Seed kb_boolean_queries (4 Boolean search strings)
-            for b_item in BOOLEAN_SEARCH_STRINGS:
-                c.execute("""
+            c.executemany(
+                """
                 INSERT OR IGNORE INTO kb_boolean_queries (
                     name, category, query_text, notes, source
                 ) VALUES (?, ?, ?, ?, 'Built-in')
-                """, (b_item["name"], b_item["category"], b_item["query_text"], b_item["notes"]))
+                """,
+                [(b_item["name"], b_item["category"], b_item["query_text"], b_item["notes"]) for b_item in BOOLEAN_SEARCH_STRINGS],
+            )
 
             conn.commit()
 
@@ -876,14 +915,19 @@ class KeywordKnowledgeBase:
 
         # Sheets 06, 07, 08: Live DB Tables
         with self.get_connection() as conn:
-            df_sheet6 = pd.read_sql_query("""
+            rows6 = [dict(r) for r in conn.execute("""
                 SELECT tender_id, ref_no, portal_name, title, organisation_chain,
                        tender_value, published_date, closing_date, opening_date,
                        is_matched, relevance_score, products_json, link, last_seen_at
                 FROM tenders ORDER BY id DESC
-            """, conn)
+            """).fetchall()]
+            df_sheet6 = pd.DataFrame(rows6) if rows6 else pd.DataFrame(columns=[
+                "tender_id", "ref_no", "portal_name", "title", "organisation_chain",
+                "tender_value", "published_date", "closing_date", "opening_date",
+                "is_matched", "relevance_score", "products_json", "link", "last_seen_at",
+            ])
 
-            df_sheet7 = pd.read_sql_query("""
+            rows7 = [dict(r) for r in conn.execute("""
                 SELECT t.tender_id, t.portal_name, t.title, t.organisation_chain,
                        t.tender_value, t.closing_date, t.relevance_score, t.highest_tier,
                        t.products_json,
@@ -894,16 +938,22 @@ class KeywordKnowledgeBase:
                 WHERE t.is_matched = 1
                 GROUP BY t.id
                 ORDER BY t.relevance_score DESC, t.id DESC
-            """, conn)
+            """).fetchall()]
+            df_sheet7 = pd.DataFrame(rows7) if rows7 else pd.DataFrame(columns=[
+                "tender_id", "portal_name", "title", "organisation_chain",
+                "tender_value", "closing_date", "relevance_score", "highest_tier",
+                "products_json", "matched_keywords", "link",
+            ])
 
-            df_sheet8 = pd.read_sql_query("""
+            rows8 = [dict(r) for r in conn.execute("""
                 SELECT tender_id, portal_name, title, organisation_chain,
                        tender_value, tender_fee, closing_date, target_stage,
                        target_notes, products_json, relevance_score, link
                 FROM tenders
                 WHERE is_target = 1
                 ORDER BY relevance_score DESC, id DESC
-            """, conn)
+            """).fetchall()]
+            df_sheet8 = pd.DataFrame(rows8) if rows8 else pd.DataFrame()
             if df_sheet8.empty:
                 df_sheet8 = pd.DataFrame(columns=[
                     "tender_id", "portal_name", "title", "organisation_chain",

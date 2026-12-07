@@ -211,7 +211,7 @@ docker compose up -d --build
 ```
 Access the UI at `http://localhost:8501`.
 
-> **Note on Ephemeral Cloud Storage:** On free PaaS tiers (Streamlit Cloud / Render Free), container restarts reset local disk changes to the committed `consint_tenders.db` baseline. Use **🚀 Refresh / Sync Portals** to pull fresh tenders and **🗑️ Remove Expired** to clear outdated rows at any time.
+> **Persistent Cloud + Local Sync (Recommended):** Add the same `DATABASE_URL = "postgresql://..."` (e.g., from free [Neon](https://neon.tech/) or [Supabase](https://supabase.com/)) to both your local `.env` and **Streamlit Cloud → Settings → Secrets**. Both environments will share the exact same live PostgreSQL database, and you can migrate existing local SQLite data anytime with `python scripts/migrate_sqlite_to_postgres.py`. Without `DATABASE_URL`, the app uses local SQLite (`consint_tenders.db`).
 
 ---
 

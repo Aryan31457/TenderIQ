@@ -40,6 +40,7 @@ _load_streamlit_secrets()
 # =====================================================================
 # 1. Database & Storage Configuration
 # =====================================================================
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 DATABASE_PATH = Path(os.getenv("DATABASE_PATH", str(BASE_DIR / "consint_tenders.db"))).resolve()
 DOWNLOADS_DIR = Path(os.getenv("DOWNLOADS_DIR", str(BASE_DIR / "downloads"))).resolve()
 EXPORTS_DIR = Path(os.getenv("EXPORTS_DIR", str(BASE_DIR / "exports"))).resolve()

@@ -14,6 +14,7 @@ def check_health():
         # 1. Check database connectivity
         db = ConsIntDatabase()
         stats = db.get_kpi_stats()
+        db_backend = "PostgreSQL" if db.is_postgres else "SQLite"
 
         # 2. Check matcher taxonomy loaded
         matcher = ConsIntKeywordMatcher()
@@ -34,7 +35,7 @@ def check_health():
         ai_ok = bool(GEMINI_API_KEY or VLM_KEY)
         ai_status = f"AI Provider: {AI_PROVIDER} (Gemini={'configured' if GEMINI_API_KEY else 'none'}, vLLM={'configured' if VLM_KEY else 'none'})"
 
-        print(f"Healthcheck PASS: DB ok ({stats['total_tenders']} tenders), Matcher ok ({rule_count} rules), Registry ok ({portal_count} portals), {ai_status}.")
+        print(f"Healthcheck PASS: {db_backend} DB ok ({stats['total_tenders']} tenders), Matcher ok ({rule_count} rules), Registry ok ({portal_count} portals), {ai_status}.")
         sys.exit(0)
     except Exception as e:
         print(f"Healthcheck FAIL with exception: {e}")

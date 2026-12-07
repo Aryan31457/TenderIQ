@@ -10,7 +10,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
-from config import DATABASE_PATH
+from config import DATABASE_PATH, DATABASE_URL
+from core.db_backend import is_postgres_url, open_db_connection
 
 DEFAULT_DB_PATH = DATABASE_PATH
 
@@ -80,25 +81,36 @@ def _safe_json_loads(raw: Optional[str], default: Any):
 
 class ConsIntDatabase:
     """
-    SQLite persistence layer for ConsInt Tender Intelligence Platform.
-    Stores master tenders, keyword matches, deep specifications, and cron run logs.
+    Dual-backend persistence layer (PostgreSQL via DATABASE_URL, or SQLite fallback)
+    for ConsInt Tender Intelligence Platform.
     """
-    def __init__(self, db_path: Optional[Path] = None):
+    def __init__(self, db_path: Optional[Path] = None, database_url: Optional[str] = None):
+        if database_url is not None:
+            self.database_url = database_url.strip()
+        elif db_path is not None:
+            # Explicit db_path forces SQLite on that file (for isolated tests / migrations)
+            self.database_url = ""
+        else:
+            self.database_url = DATABASE_URL
+        self.is_postgres = is_postgres_url(self.database_url)
         self.db_path = Path(db_path or DEFAULT_DB_PATH)
-        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+        if not self.is_postgres:
+            self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._wal_initialized = False
         self.init_db()
-
-    def get_connection(self):
-        conn = sqlite3.connect(self.db_path, timeout=30.0)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA busy_timeout=30000;")
-        if not self._wal_initialized:
+        if self.is_postgres and db_path is None and DEFAULT_DB_PATH.exists():
             try:
-                conn.execute("PRAGMA journal_mode=WAL;")
+                from core.db_migrate import migrate_sqlite_to_postgres
+                migrate_sqlite_to_postgres(DEFAULT_DB_PATH, self.database_url, only_if_empty=True)
             except Exception:
                 pass
-            self._wal_initialized = True
+
+    def get_connection(self):
+        conn, self._wal_initialized = open_db_connection(
+            db_path=self.db_path,
+            database_url=self.database_url,
+            wal_initialized=self._wal_initialized,
+        )
         return conn
 
     def init_db(self):
@@ -140,20 +152,21 @@ class ConsIntDatabase:
             );
             """)
 
-            # Column migrations for existing tables
-            for col_sql in [
-                "ALTER TABLE tenders ADD COLUMN is_low_similarity BOOLEAN DEFAULT 0;",
-                "ALTER TABLE tenders ADD COLUMN low_similarity_score REAL DEFAULT 0.0;",
-                "ALTER TABLE tenders ADD COLUMN low_similarity_keywords TEXT DEFAULT '';",
-                "ALTER TABLE tenders ADD COLUMN is_target BOOLEAN DEFAULT 0;",
-                "ALTER TABLE tenders ADD COLUMN target_notes TEXT DEFAULT '';",
-                "ALTER TABLE tenders ADD COLUMN target_stage TEXT DEFAULT '⭐ Target Lead';",
-                "ALTER TABLE tenders ADD COLUMN tender_fee TEXT DEFAULT '';"
-            ]:
-                try:
-                    cursor.execute(col_sql)
-                except Exception:
-                    pass
+            # Column migrations for existing SQLite tables
+            if not conn.is_postgres:
+                for col_sql in [
+                    "ALTER TABLE tenders ADD COLUMN is_low_similarity BOOLEAN DEFAULT 0;",
+                    "ALTER TABLE tenders ADD COLUMN low_similarity_score REAL DEFAULT 0.0;",
+                    "ALTER TABLE tenders ADD COLUMN low_similarity_keywords TEXT DEFAULT '';",
+                    "ALTER TABLE tenders ADD COLUMN is_target BOOLEAN DEFAULT 0;",
+                    "ALTER TABLE tenders ADD COLUMN target_notes TEXT DEFAULT '';",
+                    "ALTER TABLE tenders ADD COLUMN target_stage TEXT DEFAULT '⭐ Target Lead';",
+                    "ALTER TABLE tenders ADD COLUMN tender_fee TEXT DEFAULT '';"
+                ]:
+                    try:
+                        cursor.execute(col_sql)
+                    except Exception:
+                        pass
 
             # Keyword matches table
             cursor.execute("""
@@ -227,15 +240,16 @@ class ConsIntDatabase:
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_matches_prod ON tender_matches(product);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_matches_tier ON tender_matches(tier);")
 
-            # Schema migration helper for existing databases
-            try:
-                cursor.execute("ALTER TABLE tender_matches ADD COLUMN similarity_score REAL DEFAULT 100.0;")
-            except Exception:
-                pass
-            try:
-                cursor.execute("ALTER TABLE tender_matches ADD COLUMN matched_segment TEXT DEFAULT '';")
-            except Exception:
-                pass
+            # Schema migration helper for existing SQLite databases
+            if not conn.is_postgres:
+                try:
+                    cursor.execute("ALTER TABLE tender_matches ADD COLUMN similarity_score REAL DEFAULT 100.0;")
+                except Exception:
+                    pass
+                try:
+                    cursor.execute("ALTER TABLE tender_matches ADD COLUMN matched_segment TEXT DEFAULT '';")
+                except Exception:
+                    pass
 
             conn.commit()
 
