@@ -1,0 +1,60 @@
+services:
+  # ----------------------------------------------------------------------------
+  # 1. ConsInt Platform Web UI (Port 8501)
+  # ----------------------------------------------------------------------------
+  consint-web:
+    build: .
+    container_name: consint_tender_platform
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8501}:8501"
+    env_file:
+      - .env
+    environment:
+      HEADLESS: "true"
+      DATABASE_PATH: /app/data/consint_tenders.db
+      DOWNLOADS_DIR: /app/downloads
+      EXPORTS_DIR: /app/exports
+      LOGS_DIR: /app/logs
+      EXCEL_PATH: /app/master/India_Tender_Portals.xlsx
+      KEYWORDS_CSV_PATH: /app/master/consint_tender_keywords_titles.csv
+    volumes:
+      - ./data:/app/data
+      - ./downloads:/app/downloads
+      - ./exports:/app/exports
+      - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # ----------------------------------------------------------------------------
+  # 2. Daily Incremental Cron Service
+  # ----------------------------------------------------------------------------
+  consint-cron:
+    build: .
+    container_name: consint_daily_cron
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      HEADLESS: "true"
+      DATABASE_PATH: /app/data/consint_tenders.db
+      DOWNLOADS_DIR: /app/downloads
+      EXPORTS_DIR: /app/exports
+      LOGS_DIR: /app/logs
+      EXCEL_PATH: /app/master/India_Tender_Portals.xlsx
+      KEYWORDS_CSV_PATH: /app/master/consint_tender_keywords_titles.csv
+    volumes:
+      - ./data:/app/data
+      - ./downloads:/app/downloads
+      - ./exports:/app/exports
+      - ./logs:/app/logs
+    command: >
+      sh -c "while true; do
+        echo '[CRON] Triggering scheduled daily tender ingestion...';
+        python cron_daily_pipeline.py;
+        echo '[CRON] Sleeping for 24 hours...';
+        sleep 86400;
+      done"

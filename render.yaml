@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: consint-tender-marketplace
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: HEADLESS
+        value: "true"
+      - key: AI_PROVIDER
+        value: "auto"
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: VLM_KEY
+        sync: false

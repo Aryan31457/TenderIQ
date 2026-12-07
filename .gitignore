@@ -1,0 +1,20 @@
+# Python & Virtual Environments
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Secrets & Local Environment
+.env
+.streamlit/secrets.toml
+
+# Runtime Data, Logs & Temp Files
+logs/
+*.log
+downloads/
+exports/
+data/
+consint_tenders.db-wal
+consint_tenders.db-shm
+temp_*.png

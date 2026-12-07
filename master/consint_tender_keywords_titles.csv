@@ -1,0 +1,439 @@
+keyword,product,use_case,tier,match,require_any
+digitisation of medical records,CIPHR,C1,1,phrase,
+digitization of medical records,CIPHR,C1,1,phrase,
+e-Hospital,CIPHR,C1,1,phrase,
+e-Sushrut,CIPHR,C1,1,phrase,
+eHospital,CIPHR,C1,1,phrase,
+electronic health record,CIPHR,C1,1,phrase,
+electronic medical record,CIPHR,C1,1,phrase,
+health management information system,CIPHR,C1|C6,1,phrase,
+HIMS,CIPHR,C1,1,acronym,
+HMIS,CIPHR,C1,1,acronym,
+hospital information management system,CIPHR,C1,1,phrase,
+hospital information system,CIPHR,C1,1,phrase,
+hospital management information system,CIPHR,C1|C3,1,phrase,
+hospital management software,CIPHR,C1,1,phrase,
+hospital management system,CIPHR,C1,1,phrase,
+medical records digitisation,CIPHR,C1,1,phrase,
+medical records digitization,CIPHR,C1,1,phrase,
+MRD digitization,CIPHR,C1,1,phrase,
+NextGen eHospital,CIPHR,C1,1,phrase,
+EHR,CIPHR,C1,2,acronym,
+EMR,CIPHR,C1,2,acronym,
+laboratory information system,CIPHR,C1,2,phrase,
+LIMS,CIPHR,C1,2,acronym,
+medical record department,CIPHR,C1,2,phrase,
+UMID,CIPHR,C1|C2,2,acronym,
+AFMS,CIPHR,C1,3,acronym,software|system|portal|platform|application|IT|digital|online|automation|AI|digitization|digitisation|HMIS
+railway hospital,CIPHR,C1,3,phrase,software|system|portal|platform|application|IT|digital|online|automation|AI|digitization|digitisation|HMIS
+ABDM,CIPHR,C2|C7,1,acronym,
+ABHA,CIPHR,C2|C10,1,acronym,
+Ayushman Bharat Digital Mission,CIPHR,C2|C7,1,phrase,
+personal health record,CIPHR,C2,1,phrase,
+citizen health app,CIPHR,C2,2,phrase,
+digital health,CIPHR,C2|C7,2,phrase,
+e-Sanjeevani,CIPHR,C2,2,phrase,
+mobile health app,CIPHR,C2,2,phrase,
+patient portal,CIPHR,C2,2,phrase,
+PHR,CIPHR,C2,2,acronym,
+teleconsultation,CIPHR,C2,2,phrase,
+telemedicine,CIPHR,C2,2,phrase,
+hospital empanelment,CIPHR,C3,1,phrase,software|system|portal|platform|application|IT|digital|online|automation|AI
+provider empanelment,CIPHR,C3,1,phrase,
+provider network management,CIPHR,C3,1,phrase,
+provider portal,CIPHR,C3,1,phrase,
+empanelment of hospitals,CIPHR,C3,3,phrase,software|system|portal|platform|application|IT|digital|online|automation|AI
+ICD coding,CIPHR,C4,1,phrase,
+medical coding,CIPHR,C4,1,phrase,
+National Health Claims Exchange,CIPHR,C4,1,phrase,
+NHCX,CIPHR,C4,1,acronym,
+pre-authorisation,CIPHR,C4|Q1,1,phrase,
+pre-authorization,CIPHR,C4|Q1,1,phrase,
+preauthorization,CIPHR,C4|Q1,1,phrase,
+revenue cycle management,CIPHR,C4,1,phrase,
+cashless,CIPHR,C4,3,phrase,software|system|portal|claim|platform|IT
+RCM,CIPHR,C4,3,acronym,hospital|claim|revenue|health|billing
+chronic disease management,CIPHR,C5,1,phrase,
+remote patient monitoring,CIPHR,C5,1,phrase,
+NCD portal,CIPHR,C5,2,phrase,
+NCD screening,CIPHR,C5,2,phrase,
+CKD,CIPHR,C5,3,acronym,kidney|patient|care|health|dialysis
+dialysis,CIPHR,C5,3,phrase,software|management system|monitoring|portal|IT
+continuum of care,CIPHR,C6,1,phrase,
+population health management,CIPHR,C6,1,phrase,
+value based care,CIPHR,C6,1,phrase,
+care coordination,CIPHR,C6,2,phrase,
+population health,CIPHR,C6,2,phrase,
+digital health platform,CIPHR,C7,1,phrase,
+EMPI,CIPHR,C7,1,acronym,
+FHIR,CIPHR,C7,1,acronym,
+health data exchange,CIPHR,C7,1,phrase,
+health data repository,CIPHR,C7,1,phrase,
+health information exchange,CIPHR,C7,1,phrase,
+HL7,CIPHR,C7,1,acronym,
+master patient index,CIPHR,C7,1,phrase,
+national health data repository,CIPHR,C7,1,phrase,
+HIE,CIPHR,C7,2,acronym,
+interoperability,CIPHR,C7,3,phrase,health|hospital|patient|medical|clinical|scheme
+Aarogyasri,CIPHR,C8,1,phrase,
+Atal Amrit Abhiyan,CIPHR,C8,1,phrase,
+Biju Swasthya Kalyan,CIPHR,C8,1,phrase,
+CMCHIS,CIPHR,C8,1,acronym,
+Dr NTR Vaidya Seva,CIPHR,C8,1,phrase,
+Jan Arogya,CIPHR,C8,1,phrase,
+Karunya Arogya Suraksha,CIPHR,C8,1,phrase,
+medical audit,CIPHR,C8|R2,1,phrase,
+MJPJAY,CIPHR,C8,1,acronym,
+Mukhyamantri Chiranjeevi,CIPHR,C8,1,phrase,
+PM-JAY,CIPHR,C8,1,phrase,
+PMJAY,CIPHR,C8,1,acronym,
+state health insurance scheme,CIPHR,C8,1,phrase,
+Swasthya Sathi,CIPHR,C8,1,phrase,
+transaction management system,CIPHR,C8|Q1,1,phrase,
+Ayushman Bharat,CIPHR,C8,2,phrase,
+grievance management system,CIPHR,C8,2,phrase,health|hospital|patient|medical|clinical|scheme
+grievance redressal system,CIPHR,C8,2,phrase,health|hospital|patient|medical|clinical|scheme
+implementation support agency,CIPHR,C8|R2,2,phrase,
+CGHS,CIPHR,C8,3,acronym,software|system|portal|platform|application|IT|digital|online|automation|AI|digitization|digitisation|HMIS
+ECHS,CIPHR,C8,3,acronym,software|system|portal|platform|application|IT|digital|online|automation|AI|digitization|digitisation|HMIS
+ESIC,CIPHR,C8,3,acronym,software|system|portal|platform|application|IT|digital|online|automation|AI|digitization|digitisation|HMIS
+health scheme,CIPHR,C8,3,phrase,software|system|portal|platform|application|IT|digital|online|automation|AI|digitization|digitisation
+TMS,CIPHR,C8,3,acronym,health|scheme|claim|hospital|PMJAY|insurance
+clinical data repository,CIPHR,C9,1,phrase,
+patient data repository,CIPHR,C9,1,phrase,
+unified patient data repository,CIPHR,C9,1,phrase,
+ABHA creation,CIPHR,C10,1,phrase,
+Ayushman card,CIPHR,C10,1,phrase,
+beneficiary enrollment,CIPHR,C10,1,phrase,
+beneficiary enrolment,CIPHR,C10,1,phrase,
+citizen onboarding,CIPHR,C10,1,phrase,
+face authentication,CIPHR,C10,1,phrase,
+Aadhaar authentication,CIPHR,C10,2,phrase,
+beneficiary verification,CIPHR,C10|R11,2,phrase,
+facial recognition,CIPHR,C10,3,phrase,patient|hospital|beneficiar|authentication|attendance
+DVDMS,CIPHR,C11,1,acronym,
+e-Aushadhi,CIPHR,C11,1,phrase,
+pharmacy exchange,CIPHR,C11,1,phrase,
+pharmacy management software,CIPHR,C11,1,phrase,
+pharmacy management system,CIPHR,C11,1,phrase,
+drug inventory management,CIPHR,C11,2,phrase,
+e-pharmacy,CIPHR,C11,2,phrase,
+Jan Aushadhi,CIPHR,C11,3,phrase,software|IT|portal|POS|system
+auto adjudication,ConsintIQ,Q1,1,phrase,
+claim management system,ConsintIQ,Q1,1,phrase,
+claim processing,ConsintIQ,Q1,1,phrase,
+claims adjudication,ConsintIQ,Q1,1,phrase,
+claims management system,ConsintIQ,Q1,1,phrase,
+claims processing,ConsintIQ,Q1,1,phrase,
+in-house claim,ConsintIQ,Q1,1,phrase,
+integrated claims management,ConsintIQ,Q1,1,phrase,
+medical bill processing,ConsintIQ,Q1,1,phrase,
+medical claims processing,ConsintIQ,Q1,1,phrase,
+processing of medical bills,ConsintIQ,Q1,1,phrase,
+processing of medical claims,ConsintIQ,Q1,1,phrase,
+CPRMS,ConsintIQ,Q1,2,acronym,
+health administration team,ConsintIQ,Q1,2,phrase,
+health claims,ConsintIQ,Q1,2,phrase,
+ICMS,ConsintIQ,Q1,2,acronym,claim|insurance|health
+medical reimbursement,ConsintIQ,Q1,2,phrase,
+post retirement medical,ConsintIQ,Q1,2,phrase,
+PRMS,ConsintIQ,Q1,2,acronym,
+processing of claims,ConsintIQ,Q1,2,phrase,
+claim settlement,ConsintIQ,Q1,3,phrase,software|system|automation|AI|platform|portal
+health insurance,ConsintIQ,Q1|C8,3,phrase,software|system|portal|platform|application|IT|digital|online|automation|AI|digitization|digitisation|claim|fraud|analytics
+insurance scheme,ConsintIQ,Q1|C8,3,phrase,software|system|portal|platform|application|IT|digital|online|automation|AI|digitization|digitisation|claim|fraud|analytics
+third party administrator,ConsintIQ,Q1,3,phrase,software|system|platform|digital|IT|automation
+TPA,ConsintIQ,Q1,3,acronym,software|system|platform|digital|IT|automation
+document classification,ConsintIQ,Q2,1,phrase,
+handwriting recognition,ConsintIQ,Q2,1,phrase,
+intelligent document processing,ConsintIQ,Q2,1,phrase,
+digitisation of records,ConsintIQ,Q2,2,phrase,
+digitization of records,ConsintIQ,Q2,2,phrase,
+document digitisation,ConsintIQ,Q2,2,phrase,
+document digitization,ConsintIQ,Q2,2,phrase,
+document management system,ConsintIQ,Q2,2,phrase,
+OCR,ConsintIQ,Q2,2,acronym,
+scanning and digitisation,ConsintIQ,Q2|C1,2,phrase,
+scanning and digitization,ConsintIQ,Q2|C1,2,phrase,
+DMS,ConsintIQ,Q2,3,acronym,document|digit|record|scanning
+ICR,ConsintIQ,Q2,3,acronym,document|form|OCR
+IDP,ConsintIQ,Q2,3,acronym,document|OCR|automation|extraction
+core insurance solution,ConsintIQ,Q3,1,phrase,
+core insurance system,ConsintIQ,Q3,1,phrase,
+insurance core solution,ConsintIQ,Q3,1,phrase,
+life insurance software,ConsintIQ,Q3,1,phrase,
+policy administration system,ConsintIQ,Q3,1,phrase,
+underwriting system,ConsintIQ,Q3,1,phrase,
+group insurance administration,ConsintIQ,Q3,2,phrase,
+policy issuance,ConsintIQ,Q3,2,phrase,
+underwriting,ConsintIQ,Q3|R4,3,phrase,insurance|policy|software|system
+debit freeze,ConsintIQ,Q4,1,phrase,
+I4C,ConsintIQ,Q4,1,acronym,
+LEA request,ConsintIQ,Q4,1,phrase,
+lien marking,ConsintIQ,Q4,1,phrase,
+NCRP,ConsintIQ,Q4,1,acronym,
+cyber fraud complaint,ConsintIQ,Q4|R10,2,phrase,
+law enforcement agency,ConsintIQ,Q4,3,phrase,bank|request|lien|freeze|workflow
+accounts payable automation,ConsintIQ,Q5,1,phrase,
+AI based procurement,ConsintIQ,Q5,1,phrase,
+intelligent procurement,ConsintIQ,Q5,1,phrase,
+invoice automation,ConsintIQ,Q5,1,phrase,
+invoice management system,ConsintIQ,Q5,1,phrase,
+invoice processing,ConsintIQ,Q5,1,phrase,
+procurement analytics,ConsintIQ,Q5,1,phrase,
+procurement management solution,ConsintIQ,Q5,1,phrase,
+purchase order automation,ConsintIQ,Q5,1,phrase,
+spend analytics,ConsintIQ,Q5,1,phrase,
+bill processing,ConsintIQ,Q5,2,phrase,
+bill tracking system,ConsintIQ,Q5,2,phrase,
+contract management system,ConsintIQ,Q5,2,phrase,
+vendor management system,ConsintIQ,Q5,2,phrase,
+e-procurement,ConsintIQ,Q5,3,phrase,AI|analytics|intelligent|ML
+vendor bill,ConsintIQ,Q5,3,phrase,digit|automation|system|tracking|software|portal
+business process automation,ConsintIQ,Q6,1,phrase,
+customer onboarding,ConsintIQ,Q6,1,phrase,
+digital onboarding,ConsintIQ,Q6,1,phrase,
+e-KYC,ConsintIQ,Q6,1,phrase,
+eKYC,ConsintIQ,Q6,1,phrase,
+loan origination,ConsintIQ,Q6,1,phrase,
+merchant onboarding,ConsintIQ,Q6,1,phrase,
+V-CIP,ConsintIQ,Q6,1,phrase,
+video KYC,ConsintIQ,Q6,1,phrase,
+workflow automation,ConsintIQ,Q6,1,phrase,
+loan management system,ConsintIQ,Q6,2,phrase,
+robotic process automation,ConsintIQ,Q6,2,phrase,
+vendor onboarding,ConsintIQ,Q6,2,phrase,
+workflow orchestration,ConsintIQ,Q6|C9,2,phrase,
+account opening,ConsintIQ,Q6,3,phrase,digital|automation|software|platform
+BPM,ConsintIQ,Q6,3,acronym,software|workflow|process|automation
+RPA,ConsintIQ,Q6,3,acronym,automation|process|bot|software|robotic
+anomaly detection,ConsintRisk,R1,1,phrase,
+anti fraud,ConsintRisk,R1,1,phrase,
+claims fraud,ConsintRisk,R1,1,phrase,
+fraud analytics,ConsintRisk,R1,1,phrase,
+fraud detection,ConsintRisk,R1,1,phrase,
+fraud management system,ConsintRisk,R1,1,phrase,
+fraud prevention,ConsintRisk,R1,1,phrase,
+fraud risk management,ConsintRisk,R1|R10,1,phrase,
+fraud waste and abuse,ConsintRisk,R1,1,phrase,
+FRM,ConsintRisk,R1|R10,1,acronym,
+FWA,ConsintRisk,R1,1,acronym,
+health insurance fraud,ConsintRisk,R1,1,phrase,
+risk analytics,ConsintRisk,R1,1,phrase,
+risk scoring,ConsintRisk,R1,1,phrase,
+fraud control,ConsintRisk,R1,2,phrase,
+fraud investigation,ConsintRisk,R1,2,phrase,
+case management system,ConsintRisk,R1,3,phrase,fraud|investigation|vigilance|audit|claim
+anti fraud unit,ConsintRisk,R2,1,phrase,
+claim audit,ConsintRisk,R2,1,phrase,
+de-empanelment,ConsintRisk,R2,1,phrase,
+fraud monitoring agency,ConsintRisk,R2,1,phrase,
+hospital blacklisting,ConsintRisk,R2,1,phrase,
+NAFU,ConsintRisk,R2,1,acronym,
+National Anti Fraud Unit,ConsintRisk,R2,1,phrase,
+post claim audit,ConsintRisk,R2,1,phrase,
+SAFU,ConsintRisk,R2,1,acronym,
+State Anti Fraud Unit,ConsintRisk,R2,1,phrase,
+field verification,ConsintRisk,R2,3,phrase,claim|hospital|insurance|beneficiar
+hospital fraud,ConsintRisk,R3,1,phrase,
+hospital profiling,ConsintRisk,R3,1,phrase,
+provider fraud,ConsintRisk,R3,1,phrase,
+provider profiling,ConsintRisk,R3,1,phrase,
+hospital grading,ConsintRisk,R3,2,phrase,
+pre-policy medical,ConsintRisk,R4,1,phrase,
+underwriting risk,ConsintRisk,R4,1,phrase,
+deepfake,ConsintRisk,R5,1,phrase,
+document forensics,ConsintRisk,R5,1,phrase,
+document tampering,ConsintRisk,R5,1,phrase,
+forensic document,ConsintRisk,R5,1,phrase,
+forgery detection,ConsintRisk,R5,1,phrase,
+image forensics,ConsintRisk,R5,1,phrase,
+signature verification,ConsintRisk,R5,1,phrase,
+tamper detection,ConsintRisk,R5,1,phrase,
+certificate verification,ConsintRisk,R5,2,phrase,
+document verification,ConsintRisk,R5,2,phrase,
+digital forensics,ConsintRisk,R5,3,phrase,document|image|AI|fraud
+collusion detection,ConsintRisk,R6,1,phrase,
+graph analytics,ConsintRisk,R6,1,phrase,
+knowledge graph,ConsintRisk,R6,1,phrase,
+network analytics,ConsintRisk,R6,3,phrase,fraud|risk|graph|entity
+general insurance claims,ConsintRisk,R8,1,phrase,
+motor claims,ConsintRisk,R8,1,phrase,
+motor fraud,ConsintRisk,R8,1,phrase,
+motor insurance claims,ConsintRisk,R8,1,phrase,
+pre-inspection,ConsintRisk,R8,1,phrase,
+surveyor app,ConsintRisk,R8,1,phrase,
+vehicle inspection app,ConsintRisk,R8,1,phrase,
+workshop network,ConsintRisk,R8,2,phrase,
+claim investigation,ConsintRisk,R9,1,phrase,
+death claim investigation,ConsintRisk,R9,1,phrase,
+life insurance fraud,ConsintRisk,R9,1,phrase,
+AML,ConsintRisk,R10,1,acronym,
+anti money laundering,ConsintRisk,R10,1,phrase,
+bank statement analyser,ConsintRisk,R10,1,phrase,
+bank statement analysis,ConsintRisk,R10,1,phrase,
+credit underwriting,ConsintRisk,R10,1,phrase,
+digital payment fraud,ConsintRisk,R10,1,phrase,
+early warning signal,ConsintRisk,R10,1,phrase,
+EFRM,ConsintRisk,R10,1,acronym,
+enterprise fraud risk management,ConsintRisk,R10,1,phrase,
+loan fraud,ConsintRisk,R10,1,phrase,
+money mule,ConsintRisk,R10,1,phrase,
+mule account,ConsintRisk,R10,1,phrase,
+red flagged accounts,ConsintRisk,R10,1,phrase,
+transaction monitoring,ConsintRisk,R10,1,phrase,
+UPI fraud,ConsintRisk,R10,1,phrase,
+cyber fraud,ConsintRisk,R10,2,phrase,
+KYC,ConsintRisk,R10|Q6,2,acronym,
+early warning system,ConsintRisk,R10,3,phrase,bank|credit|loan|fraud|account
+duplicate beneficiaries,ConsintRisk,R11,1,phrase,
+ghost beneficiaries,ConsintRisk,R11,1,phrase,
+ghost beneficiary,ConsintRisk,R11,1,phrase,
+pension fraud,ConsintRisk,R11,1,phrase,
+YES-TECH,ConsintRisk,R11,1,phrase,
+crop cutting experiment,ConsintRisk,R11,2,phrase,
+de-duplication,ConsintRisk,R11,2,phrase,beneficiar|data|Aadhaar|record
+deduplication,ConsintRisk,R11,2,phrase,beneficiar|data|Aadhaar|record
+direct benefit transfer,ConsintRisk,R11,2,phrase,
+geospatial analytics,ConsintRisk,R11,2,phrase,
+crop insurance,ConsintRisk,R11,3,phrase,technology|analytics|software|remote sensing|yield|AI
+DBT,ConsintRisk,R11,3,acronym,beneficiar|benefit|scheme|portal|fraud|payment
+PMFBY,ConsintRisk,R11,3,acronym,technology|analytics|software|remote sensing|yield|AI
+remote sensing,ConsintRisk,R11,3,phrase,crop|insurance|claim|fraud
+audit management system,ConsintRisk,R12,1,phrase,
+compliance management system,ConsintRisk,R12,1,phrase,
+continuous audit,ConsintRisk,R12,1,phrase,
+continuous controls monitoring,ConsintRisk,R12,1,phrase,
+contract analytics,ConsintRisk,R12,1,phrase,
+e-discovery,ConsintRisk,R12,1,phrase,
+enterprise risk management,ConsintRisk,R12,1,phrase,
+governance risk and compliance,ConsintRisk,R12,1,phrase,
+internal audit software,ConsintRisk,R12,1,phrase,
+operational risk management,ConsintRisk,R12,1,phrase,
+risk and compliance,ConsintRisk,R12,1,phrase,
+vigilance management system,ConsintRisk,R12,1,phrase,
+forensic audit,ConsintRisk,R12,2,phrase,
+risk management system,ConsintRisk,R12,2,phrase,
+GRC,ConsintRisk,R12,3,acronym,risk|compliance|governance|software|audit
+regulatory compliance,ConsintRisk,R12,3,phrase,software|solution|system|AI|platform
+agentic AI,Cross-cutting,ALL,1,phrase,
+AI agents,Cross-cutting,ALL,1,phrase,
+AI platform,Cross-cutting,ALL,1,phrase,
+Gen AI,Cross-cutting,ALL,1,phrase,
+GenAI,Cross-cutting,ALL,1,phrase,
+generative AI,Cross-cutting,ALL,1,phrase,
+large language model,Cross-cutting,ALL,1,phrase,
+LLM,Cross-cutting,ALL,1,acronym,
+advanced analytics,Cross-cutting,ALL,2,phrase,
+AI/ML,Cross-cutting,ALL,2,phrase,
+artificial intelligence,Cross-cutting,ALL,2,phrase,
+big data analytics,Cross-cutting,ALL,2,phrase,
+chatbot,Cross-cutting,ALL,2,phrase,
+computer vision,Cross-cutting,ALL,2,phrase,
+conversational AI,Cross-cutting,ALL,2,phrase,
+data analytics platform,Cross-cutting,ALL,2,phrase,
+data lake,Cross-cutting,ALL,2,phrase,
+data lakehouse,Cross-cutting,ALL,2,phrase,
+machine learning,Cross-cutting,ALL,2,phrase,
+predictive analytics,Cross-cutting,ALL,2,phrase,
+AI,Cross-cutting,ALL,3,acronym,based|enabled|driven|powered|solution|platform|software|tool|model|implementation|development
+analytics,Cross-cutting,ALL,3,phrase,health|hospital|medical|insurance|claim|scheme|fraud|audit|bank|beneficiar|patient|pharmacy|risk|AI|data
+business intelligence,Cross-cutting,ALL,3,phrase,analytics|fraud|AI|claim|insurance|health
+data warehouse,Cross-cutting,ALL,3,phrase,analytics|fraud|AI|claim|insurance|health
+IT solution,Cross-cutting,ALL,3,phrase,health|hospital|medical|insurance|claim|scheme|fraud|audit|bank|beneficiar|patient|pharmacy
+mobile application,Cross-cutting,ALL,3,phrase,health|hospital|medical|insurance|claim|scheme|fraud|audit|bank|beneficiar|patient|pharmacy
+software development,Cross-cutting,ALL,3,phrase,health|hospital|medical|insurance|claim|scheme|fraud|audit|bank|beneficiar|patient|pharmacy
+system integrator,Cross-cutting,ALL,3,phrase,health|hospital|medical|insurance|claim|scheme|fraud|audit|bank|beneficiar|patient|pharmacy|AI|analytics
+web portal,Cross-cutting,ALL,3,phrase,health|hospital|medical|insurance|claim|scheme|fraud|audit|bank|beneficiar|patient|pharmacy
+Selection of Agency,Cross-cutting,ALL,2,phrase,health|hospital|medical|clinical|insurance|claim|scheme|fraud|audit|software|IT|platform|portal|AI|analytics|digital|digitization|digitisation|HMIS|EMR|ABDM|PMJAY|NHA|SHA|TPA|system integrator
+Selection of Agencies,Cross-cutting,ALL,2,phrase,health|hospital|medical|clinical|insurance|claim|scheme|fraud|audit|software|IT|platform|portal|AI|analytics|digital|digitization|digitisation|HMIS|EMR|ABDM|PMJAY|NHA|SHA|TPA|system integrator
+Request for Empanelment,Cross-cutting,ALL,2,phrase,health|hospital|medical|clinical|insurance|claim|scheme|fraud|audit|software|IT|platform|portal|AI|analytics|digital|digitization|digitisation|HMIS|EMR|ABDM|PMJAY|NHA|SHA|TPA|implementation support|technology service
+RFE,Cross-cutting,ALL,2,acronym,health|hospital|medical|clinical|insurance|claim|scheme|fraud|audit|software|IT|platform|portal|AI|analytics|digital|HMIS|EMR|ABDM|PMJAY|NHA|SHA|TPA|implementation support|SDMA
+Empanelment of,Cross-cutting,ALL,3,phrase,software|system|portal|platform|application|IT|digital|AI|analytics|cloud|HMIS|EMR|fraud|ABDM
+ISA,Cross-cutting,ALL,2,acronym,health|hospital|medical|insurance|claim|scheme|fraud|audit|NHA|PMJAY|ABDM|IT|software|platform|convergence
+SI,Cross-cutting,ALL,3,acronym,software|system|portal|platform|application|IT|digital|AI|analytics|cloud|HMIS|health|hospital|insurance|claim|fraud|e-governance|egovernance
+Managed Service Provider,Cross-cutting,ALL,2,phrase,software|system|portal|platform|application|IT|digital|AI|analytics|cloud|ABDM|NHA|health|hospital|insurance|claim|fraud
+MSP,Cross-cutting,ALL,3,acronym,software|system|portal|platform|application|IT|digital|AI|analytics|cloud|ABDM|NHA|health|hospital|insurance|claim|fraud
+Software Development and Maintenance Agency,Cross-cutting,ALL,2,phrase,health|hospital|medical|insurance|claim|scheme|fraud|audit|bank|beneficiar|patient|pharmacy|NHA|PMJAY|ABDM|AI|analytics
+SDMA,Cross-cutting,ALL,3,acronym,software|development|maintenance|agency|IT|application|portal|platform|health|NHA|PMJAY|ABDM
+Third Party Audit Agency,ConsintRisk,R2,1,phrase,health|hospital|medical|clinical|insurance|claim|scheme|fraud|PMJAY|PM-JAY|CMHIS|NHA|SHA|healthcare|IT|software
+Monitoring Agency,ConsintRisk,R2,2,phrase,health|hospital|medical|clinical|insurance|claim|scheme|fraud|PMJAY|PM-JAY|NHA|SHA|healthcare|PPP|IT|software
+Facility Assessment,ConsintRisk,R2,2,phrase,health|hospital|medical|clinical|insurance|claim|scheme|fraud|PMJAY|PM-JAY|NHA|SHA|healthcare
+Procurement Implementation and Maintenance,Cross-cutting,ALL,2,phrase,software|system|portal|platform|application|IT|digital|AI|analytics|cloud|fraud|claim|core insurance|HMIS|health|hospital|FDPS
+Appointment of,Cross-cutting,ALL,3,phrase,health|hospital|medical|insurance|claim|fraud|software|IT|AI|analytics|HMIS|EMR|ABDM|PMJAY|TPA|digital
+Engagement of,Cross-cutting,ALL,3,phrase,health|hospital|medical|insurance|claim|fraud|software|IT|AI|analytics|HMIS|EMR|ABDM|PMJAY|TPA|digital
+HIS,CIPHR,C1,2,acronym,hospital|health|clinic|HMIS|patient|medical
+Citizen Health Information Management System,CIPHR,C1,1,phrase,
+Health Information Management System,CIPHR,C1,1,phrase,
+Hospital Empanelment Module,CIPHR,C3,1,phrase,
+HEM,CIPHR,C3,2,acronym,hospital|empanelment|health|PMJAY|PM-JAY|NHA|SHA|software|module
+Cancer Command Control Centre,CIPHR,C5,1,phrase,
+C4,CIPHR,C5,3,acronym,cancer|oncology|command|control|health|hospital|Odisha
+Fraud Analytics Services,ConsintRisk,R1,1,phrase,
+Fraud Detection and Prevention System,ConsintRisk,R1,1,phrase,
+FDPS,ConsintRisk,R1,1,acronym,fraud|detection|prevention|insurance|claim|analytics|health|bank
+AI/ML Based Solution for Monitoring and Investigation of Fraud,ConsintRisk,R1,1,phrase,
+Business Intelligence Tool,Cross-cutting,ALL,2,phrase,health|hospital|medical|insurance|claim|scheme|fraud|audit|analytics|AI|data|dashboard|NHA|PMJAY
+BI,Cross-cutting,ALL,3,acronym,health|hospital|claim|fraud|dashboard
+Monitoring Dashboard,Cross-cutting,ALL,3,phrase,health|hospital|medical|insurance|claim|scheme|fraud|audit|analytics|AI|software|IT|PMJAY|ABDM
+AI Based Solutions,Cross-cutting,ALL,1,phrase,
+G2C Services,Cross-cutting,ALL,3,phrase,software|system|portal|platform|application|IT|digital|AI|analytics|health|e-governance|egovernance
+Integrated Application Software Solution,ConsintIQ,Q3,1,phrase,
+Third Party Administrator Services,ConsintIQ,Q1,2,phrase,health|insurance|claim|scheme|software|system|platform|digital|IT|AI|PMJAY|ESIC|CGHS|ECHS
+Electronic Medical Records,CIPHR,C1,1,phrase,
+Electronic Health Records,CIPHR,C1,1,phrase,
+ABDM Integration,CIPHR,C2|C7,1,phrase,
+ABHA Integration,CIPHR,C2|C10,1,phrase,
+Health Data Management,CIPHR,C2|C6,1,phrase,
+Healthcare Analytics,CIPHR,C6,1,phrase,
+Health Dashboard,CIPHR,C6,2,phrase,
+FHIR Integration,CIPHR,C7,1,phrase,
+UHI Integration,CIPHR,C7,1,phrase,
+Telemedicine Platform,CIPHR,C2,1,phrase,
+Hospital Digitization,CIPHR,C1,1,phrase,
+Artificial Intelligence Healthcare,Cross-cutting,AI,1,phrase,
+AI Based Healthcare Solution,Cross-cutting,AI,1,phrase,
+Machine Learning Healthcare,Cross-cutting,AI,1,phrase,
+Generative AI Healthcare,Cross-cutting,AI,1,phrase,
+AI Based Decision Support System,Cross-cutting,AI,1,phrase,
+Claims Automation,ConsintIQ,Q1,1,phrase,
+Automated Claims Processing,ConsintIQ,Q1,1,phrase,
+AI Based Claims Assessment,ConsintIQ,Q1,1,phrase,
+FWA Analytics,ConsintRisk,R1,1,phrase,
+Medical Data Analytics,CIPHR,C6,1,phrase,
+AI Based Audit,ConsintRisk,R1|Q2,1,phrase,
+Health Insurance Claims Management,ConsintIQ,Q1,1,phrase,
+Claims Processing System,ConsintIQ,Q1,1,phrase,
+Claims Management Software,ConsintIQ,Q1,1,phrase,
+Fraud Detection System,ConsintRisk,R1,1,phrase,
+Fraud Waste Abuse Monitoring,ConsintRisk,R1,1,phrase,
+Medical Claims Audit,ConsintIQ,Q2,1,phrase,
+Pre Authorization Automation,ConsintIQ,Q1,1,phrase,
+TPA Integration,ConsintIQ,Q3,1,phrase,
+Insurance Analytics,ConsintRisk,R2,1,phrase,
+Claims Intelligence,ConsintIQ,Q1,1,phrase,
+Provider Fraud Detection,ConsintRisk,R1,1,phrase,
+Beneficiary Fraud Detection,ConsintRisk,R1,1,phrase,
+Duplicate Claims Detection,ConsintRisk,R1,1,phrase,
+Medical Necessity Assessment,ConsintIQ,Q2,1,phrase,
+Utilization Review,ConsintIQ,Q2,2,phrase,claim|medical|health|hospital|insurance|audit
+Laboratory Information Management System,CIPHR,C1,1,phrase,
+Radiology Information System,CIPHR,C1,1,phrase,
+RIS,CIPHR,C1,2,acronym,radiology|pacs|imaging|hospital|health|dicom|system|software
+Picture Archiving Communication System,CIPHR,C1,1,phrase,
+PACS,CIPHR,C1,2,acronym,
+Supply Chain Management Healthcare,CIPHR,C1,1,phrase,
+Medical Equipment Management,CIPHR,C1,2,phrase,software|system|portal|platform|it|digital|tracking|inventory
+Blood Bank Management System,CIPHR,C1,1,phrase,
+Diagnostic Information System,CIPHR,C1,1,phrase,
+Hospital ERP,CIPHR,C1,1,phrase,
+Health MIS,CIPHR,C6,1,phrase,
+Integrated Health Platform,CIPHR,C2|C7,1,phrase,
+Policy Administration,ConsintIQ,Q1,2,phrase,software|system|platform|insurance|digital|automation
+Underwriting Automation,ConsintIQ,Q1,1,phrase,
+Reinsurance Analytics,ConsintRisk,R2,1,phrase,
+Risk Modelling,ConsintRisk,R2,2,phrase,insurance|reinsurance|fraud|credit|financial|analytics|ai
+Pharmacy ERP,CIPHR,C1,1,phrase,
+Agentic Transaction Management,Cross-cutting,AI,1,phrase,
+Intelligent Workflow Automation,DocInsight,IDP,1,phrase,
+DocInsight,DocInsight,IDP,1,phrase,
