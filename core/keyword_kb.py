@@ -426,6 +426,13 @@ class KeywordKnowledgeBase:
     def init_schema(self):
         with self.get_connection() as conn:
             c = conn.cursor()
+            if conn.is_postgres:
+                try:
+                    exists = c.execute("SELECT to_regclass('public.kb_boolean_queries') IS NOT NULL").fetchone()[0]
+                    if exists:
+                        return
+                except Exception:
+                    pass
             c.execute("""
             CREATE TABLE IF NOT EXISTS kb_keywords (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -539,14 +546,17 @@ class KeywordKnowledgeBase:
         with self.get_connection() as conn:
             c = conn.cursor()
 
-            # Fast-path skip when KB is already populated (saves hundreds of RTTs on remote Postgres)
+            # Fast-path skip when KB is already populated (1 round-trip on remote Postgres)
             try:
-                kw_cnt = c.execute("SELECT COUNT(*) FROM kb_keywords").fetchone()[0]
-                auth_cnt = c.execute("SELECT COUNT(*) FROM kb_authorities").fetchone()[0]
-                tt_cnt = c.execute("SELECT COUNT(*) FROM kb_tender_types").fetchone()[0]
-                cat_cnt = c.execute("SELECT COUNT(*) FROM kb_category_mappings").fetchone()[0]
-                bool_cnt = c.execute("SELECT COUNT(*) FROM kb_boolean_queries").fetchone()[0]
-                if kw_cnt > 0 and auth_cnt > 0 and tt_cnt > 0 and cat_cnt > 0 and bool_cnt > 0:
+                chk = c.execute("""
+                    SELECT
+                        EXISTS(SELECT 1 FROM kb_keywords) AS k1,
+                        EXISTS(SELECT 1 FROM kb_authorities) AS k2,
+                        EXISTS(SELECT 1 FROM kb_tender_types) AS k3,
+                        EXISTS(SELECT 1 FROM kb_category_mappings) AS k4,
+                        EXISTS(SELECT 1 FROM kb_boolean_queries) AS k5
+                """).fetchone()
+                if chk and all(bool(chk[i]) for i in range(5)):
                     return
             except Exception:
                 pass

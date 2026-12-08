@@ -1,5 +1,7 @@
 import re
 import sqlite3
+import threading
+import time
 from pathlib import Path
 from typing import Any, Iterable, Optional, Sequence
 
@@ -18,8 +20,14 @@ def normalize_postgres_url(url: str) -> str:
     return u
 
 
-def _replace_qmark_placeholders(sql: str) -> str:
-    """Replaces SQLite '?' placeholders outside single-quoted string literals with '%s'."""
+def _replace_qmark_placeholders(sql: str, escape_percent_mode: str = "none") -> str:
+    """Replaces SQLite '?' placeholders outside single-quoted string literals with '%s'.
+
+    escape_percent_mode:
+      - 'none': keep '%' untouched (raw/unparameterized queries)
+      - 'outside': double '%' only outside quotes (pg8000 parameterized queries)
+      - 'all': double '%' both inside and outside quotes (psycopg v3 parameterized queries)
+    """
     out = []
     in_quote = False
     i = 0
@@ -35,6 +43,10 @@ def _replace_qmark_placeholders(sql: str) -> str:
             in_quote = not in_quote
         elif ch == "?" and not in_quote:
             out.append("%s")
+        elif ch == "%" and (
+            escape_percent_mode == "all" or (escape_percent_mode == "outside" and not in_quote)
+        ):
+            out.append("%%")
         else:
             out.append(ch)
         i += 1
@@ -82,9 +94,9 @@ def _rewrite_group_concat(sql: str) -> str:
     return "".join(parts)
 
 
-def translate_sql_for_postgres(sql: str) -> str:
+def translate_sql_for_postgres(sql: str, escape_percent_mode: str = "none") -> str:
     """Translates SQLite-flavored SQL statements to valid PostgreSQL SQL."""
-    s = _replace_qmark_placeholders(sql)
+    s = _replace_qmark_placeholders(sql, escape_percent_mode=escape_percent_mode)
     s = re.sub(r"\bINTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b", "SERIAL PRIMARY KEY", s, flags=re.IGNORECASE)
     s = re.sub(r"\bBOOLEAN\s+DEFAULT\s+([01])\b", r"SMALLINT DEFAULT \1", s, flags=re.IGNORECASE)
     s = re.sub(
@@ -121,11 +133,18 @@ class CompatCursor:
     def __init__(self, raw_cursor, is_postgres: bool):
         self._cur = raw_cursor
         self._is_postgres = is_postgres
+        self._is_psycopg = is_postgres and type(raw_cursor).__module__.startswith("psycopg")
 
     def execute(self, sql: str, params: Sequence[Any] = ()):
         if self._is_postgres:
-            pg_sql = translate_sql_for_postgres(sql)
-            self._cur.execute(pg_sql, tuple(params) if params is not None else ())
+            param_tuple = tuple(params) if params is not None else ()
+            escape_mode = "none" if not param_tuple else ("all" if self._is_psycopg else "outside")
+            pg_sql = translate_sql_for_postgres(sql, escape_percent_mode=escape_mode)
+            if param_tuple:
+                self._cur.execute(pg_sql, param_tuple)
+            else:
+                # Omit empty params so neither psycopg nor pg8000 parses literal '%'
+                self._cur.execute(pg_sql)
         else:
             self._cur.execute(sql, tuple(params) if params is not None else ())
         return self
@@ -135,7 +154,23 @@ class CompatCursor:
         if not rows:
             return self
         if self._is_postgres:
-            pg_sql = translate_sql_for_postgres(sql)
+            escape_mode = "all" if self._is_psycopg else "outside"
+            pg_sql = translate_sql_for_postgres(sql, escape_percent_mode=escape_mode).strip().rstrip(";")
+            m = re.match(
+                r"^(INSERT\s+INTO\s+\S+\s*\([^)]+\)\s*VALUES\s*)\(([^)]+)\)(.*)$",
+                pg_sql,
+                flags=re.IGNORECASE | re.DOTALL,
+            )
+            if m:
+                prefix, ph_group, suffix = m.group(1), m.group(2).strip(), m.group(3)
+                row_tpl = f"({ph_group})"
+                chunk_size = 100
+                for i in range(0, len(rows), chunk_size):
+                    chunk = rows[i:i + chunk_size]
+                    bulk_sql = prefix + ", ".join(row_tpl for _ in chunk) + suffix
+                    flat_params = [val for r in chunk for val in r]
+                    self._cur.execute(bulk_sql, tuple(flat_params))
+                return self
             self._cur.executemany(pg_sql, rows)
         else:
             self._cur.executemany(sql, rows)
@@ -172,19 +207,29 @@ class CompatCursor:
         return getattr(self._cur, "rowcount", -1)
 
 
+_PG_POOL_LOCK = threading.Lock()
+_PG_POOL: dict[str, list[tuple[Any, float]]] = {}
+
+
 class CompatConnection:
     """Unified connection wrapper supporting `with db.get_connection() as conn:` on SQLite & PostgreSQL."""
 
-    def __init__(self, raw_conn, is_postgres: bool):
+    def __init__(self, raw_conn, is_postgres: bool, pool_key: Optional[str] = None):
         self._conn = raw_conn
         self.is_postgres = is_postgres
+        self._pool_key = pool_key
+        self._broken = False
 
     def cursor(self) -> CompatCursor:
         return CompatCursor(self._conn.cursor(), self.is_postgres)
 
     def execute(self, sql: str, params: Sequence[Any] = ()) -> CompatCursor:
         cur = self.cursor()
-        cur.execute(sql, params)
+        try:
+            cur.execute(sql, params)
+        except Exception:
+            self._broken = True
+            raise
         return cur
 
     def commit(self):
@@ -194,7 +239,16 @@ class CompatConnection:
         self._conn.rollback()
 
     def close(self):
-        self._conn.close()
+        if self._pool_key and not self._broken:
+            with _PG_POOL_LOCK:
+                bucket = _PG_POOL.setdefault(self._pool_key, [])
+                if len(bucket) < 4:
+                    bucket.append((self._conn, time.monotonic()))
+                    return
+        try:
+            self._conn.close()
+        except Exception:
+            pass
 
     def __enter__(self):
         return self
@@ -204,14 +258,37 @@ class CompatConnection:
             if exc_type is None:
                 self._conn.commit()
             else:
+                self._broken = True
                 self._conn.rollback()
+        except Exception:
+            self._broken = True
         finally:
-            self._conn.close()
+            self.close()
 
 
-def _connect_postgres(database_url: str):
-    """Connects to PostgreSQL using psycopg if loadable, else pure-Python pg8000."""
+def _acquire_postgres_conn(database_url: str):
     pg_url = normalize_postgres_url(database_url)
+    with _PG_POOL_LOCK:
+        bucket = _PG_POOL.get(pg_url)
+        while bucket:
+            raw_conn, last_used = bucket.pop()
+            if (time.monotonic() - last_used) < 60.0:
+                return raw_conn, pg_url
+            try:
+                cur = raw_conn.cursor()
+                cur.execute("SELECT 1")
+                raw_conn.commit()
+                return raw_conn, pg_url
+            except Exception:
+                try:
+                    raw_conn.close()
+                except Exception:
+                    pass
+    return _connect_postgres(pg_url), pg_url
+
+
+def _connect_postgres(pg_url: str):
+    """Connects to PostgreSQL using psycopg if loadable, else pure-Python pg8000."""
     try:
         import psycopg  # noqa: WPS433
 
@@ -243,8 +320,8 @@ def open_db_connection(
 ):
     """Opens a CompatConnection to PostgreSQL if database_url is set, else SQLite."""
     if is_postgres_url(database_url):
-        conn = _connect_postgres(database_url)
-        return CompatConnection(conn, is_postgres=True), wal_initialized
+        conn, pg_url = _acquire_postgres_conn(database_url)
+        return CompatConnection(conn, is_postgres=True, pool_key=pg_url), wal_initialized
 
     if db_path is None:
         raise ValueError("db_path is required when DATABASE_URL is not configured.")

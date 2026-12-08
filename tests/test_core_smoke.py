@@ -127,6 +127,15 @@ class CoreSmokeTests(unittest.TestCase):
         self.assertIn("ROUND(CAST(tm.similarity_score AS NUMERIC), 0)", pg_q)
         self.assertIn("t.id = %s", pg_q)
         self.assertIn("t.title != '?'", pg_q)
+        self.assertIn("'% via '", pg_q)
+
+        pg_q_psycopg = translate_sql_for_postgres(q + " AND (10 % 3) = ?", escape_percent_mode="all")
+        self.assertIn("'%% via '", pg_q_psycopg)
+        self.assertIn("(10 %% 3) = %s", pg_q_psycopg)
+
+        pg_q_pg8000 = translate_sql_for_postgres(q + " AND (10 % 3) = ?", escape_percent_mode="outside")
+        self.assertIn("'% via '", pg_q_pg8000)
+        self.assertIn("(10 %% 3) = %s", pg_q_pg8000)
 
         ins = "INSERT OR IGNORE INTO kb_keywords (keyword) VALUES (?)"
         pg_ins = translate_sql_for_postgres(ins)

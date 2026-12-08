@@ -97,8 +97,8 @@ class ConsIntDatabase:
         if not self.is_postgres:
             self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._wal_initialized = False
-        self.init_db()
-        if self.is_postgres and db_path is None and DEFAULT_DB_PATH.exists():
+        needs_seed = self.init_db()
+        if needs_seed and self.is_postgres and db_path is None and DEFAULT_DB_PATH.exists():
             try:
                 from core.db_migrate import migrate_sqlite_to_postgres
                 migrate_sqlite_to_postgres(DEFAULT_DB_PATH, self.database_url, only_if_empty=True)
@@ -113,10 +113,22 @@ class ConsIntDatabase:
         )
         return conn
 
-    def init_db(self):
-        """Initializes tables and indices."""
+    def init_db(self) -> bool:
+        """Initializes tables and indices. Returns True if PostgreSQL tenders table is empty."""
         with self.get_connection() as conn:
             cursor = conn.cursor()
+            if conn.is_postgres:
+                try:
+                    reg = cursor.execute(
+                        "SELECT to_regclass('public.tenders') IS NOT NULL AS t_ok, "
+                        "to_regclass('public.portal_scrape_audit') IS NOT NULL AS a_ok, "
+                        "(SELECT data_type FROM information_schema.columns WHERE table_name='tenders' AND column_name='relevance_score' LIMIT 1) AS rel_type"
+                    ).fetchone()
+                    if reg and reg["t_ok"] and reg["a_ok"] and reg["rel_type"] == "double precision":
+                        has_rows = cursor.execute("SELECT EXISTS(SELECT 1 FROM tenders)").fetchone()[0]
+                        return not bool(has_rows)
+                except Exception:
+                    pass
 
             # Master tenders table
             cursor.execute("""
@@ -137,7 +149,7 @@ class ConsIntDatabase:
                 is_low_similarity BOOLEAN DEFAULT 0,
                 low_similarity_score REAL DEFAULT 0.0,
                 low_similarity_keywords TEXT DEFAULT '',
-                relevance_score INTEGER DEFAULT 0,
+                relevance_score DOUBLE PRECISION DEFAULT 0,
                 highest_tier INTEGER,
                 products_json TEXT,
                 deep_extracted BOOLEAN DEFAULT 0,
@@ -240,8 +252,19 @@ class ConsIntDatabase:
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_matches_prod ON tender_matches(product);")
             cursor.execute("CREATE INDEX IF NOT EXISTS idx_matches_tier ON tender_matches(tier);")
 
-            # Schema migration helper for existing SQLite databases
-            if not conn.is_postgres:
+            # Schema migration helper for existing databases
+            if conn.is_postgres:
+                for alter_pg in (
+                    "ALTER TABLE tenders ALTER COLUMN relevance_score TYPE DOUBLE PRECISION",
+                    "ALTER TABLE tender_matches ALTER COLUMN weight TYPE DOUBLE PRECISION",
+                ):
+                    try:
+                        cursor.execute("SAVEPOINT sp_alter_col")
+                        cursor.execute(alter_pg)
+                        cursor.execute("RELEASE SAVEPOINT sp_alter_col")
+                    except Exception:
+                        cursor.execute("ROLLBACK TO SAVEPOINT sp_alter_col")
+            else:
                 try:
                     cursor.execute("ALTER TABLE tender_matches ADD COLUMN similarity_score REAL DEFAULT 100.0;")
                 except Exception:
@@ -252,6 +275,10 @@ class ConsIntDatabase:
                     pass
 
             conn.commit()
+            if conn.is_postgres:
+                has_rows = cursor.execute("SELECT EXISTS(SELECT 1 FROM tenders)").fetchone()[0]
+                return not bool(has_rows)
+            return False
 
     def upsert_tender(self, tender: Dict[str, Any], evaluation: Optional[Dict[str, Any]] = None) -> int:
         """
@@ -559,11 +586,21 @@ class ConsIntDatabase:
         with self.get_connection() as conn:
             cursor = conn.cursor()
 
-            cursor.execute("SELECT COUNT(*) FROM tenders;")
-            total_tenders = cursor.fetchone()[0]
-
-            cursor.execute("SELECT COUNT(*) FROM tenders WHERE is_matched = 1;")
-            matched_tenders = cursor.fetchone()[0]
+            cursor.execute("""
+            SELECT
+                COUNT(*) AS total_tenders,
+                COALESCE(SUM(CASE WHEN is_matched = 1 THEN 1 ELSE 0 END), 0) AS matched_tenders,
+                COALESCE(SUM(CASE WHEN highest_tier = 1 AND is_matched = 1 THEN 1 ELSE 0 END), 0) AS tier1_count,
+                COALESCE(SUM(CASE WHEN is_low_similarity = 1 AND is_matched = 0 THEN 1 ELSE 0 END), 0) AS low_sim_count,
+                COALESCE(SUM(CASE WHEN is_target = 1 THEN 1 ELSE 0 END), 0) AS target_count
+            FROM tenders;
+            """)
+            agg = cursor.fetchone()
+            total_tenders = int(agg["total_tenders"] or 0)
+            matched_tenders = int(agg["matched_tenders"] or 0)
+            tier1_count = int(agg["tier1_count"] or 0)
+            low_sim_count = int(agg["low_sim_count"] or 0)
+            target_count = int(agg["target_count"] or 0)
 
             # Product breakdown
             cursor.execute("""
@@ -572,16 +609,6 @@ class ConsIntDatabase:
             GROUP BY tm.product;
             """)
             prod_counts = {r["product"]: r["count"] for r in cursor.fetchall()}
-
-            # Tier 1 count
-            cursor.execute("SELECT COUNT(*) FROM tenders WHERE highest_tier = 1 AND is_matched = 1;")
-            tier1_count = cursor.fetchone()[0]
-
-            cursor.execute("SELECT COUNT(*) FROM tenders WHERE is_low_similarity = 1 AND is_matched = 0;")
-            low_sim_count = cursor.fetchone()[0]
-
-            cursor.execute("SELECT COUNT(*) FROM tenders WHERE is_target = 1;")
-            target_count = cursor.fetchone()[0]
 
             return {
                 "total_tenders": total_tenders,
