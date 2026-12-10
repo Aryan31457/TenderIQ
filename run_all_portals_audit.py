@@ -165,7 +165,7 @@ def run_comprehensive_audit(limit_per_portal: int = 5, resume: bool = True, retr
                 record["error_message"] = "CAPTCHA resolution limit exceeded"
             elif "NameResolutionError" in err_str or "getaddrinfo failed" in err_str or "ERR_NAME_NOT_RESOLVED" in err_str:
                 record["error_message"] = "DNS Name Resolution Failed (Domain inactive)"
-            elif "ConnectionResetError" in err_str or "Connection reset" in err_str or "ERR_CONNECTION_RESET" in err_str:
+            elif "ConnectionResetError" in err_str or "Connection reset" in err_str or "ERR_CONNECTION_RESET" in err_str or "ERR_CONNECTION_CLOSED" in err_str or "10054" in err_str:
                 record["error_message"] = "Connection forcibly closed by remote host (IP / Cipher filter)"
             elif "HTTP 500" in err_str or "HTTP 503" in err_str or "HTTP 404" in err_str:
                 record["error_message"] = err_str[:120]

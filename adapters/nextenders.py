@@ -1,4 +1,7 @@
 import re
+import time
+import requests
+import urllib3
 from bs4 import BeautifulSoup
 from playwright.sync_api import sync_playwright
 from typing import List, Dict, Any, Optional, Callable
@@ -6,11 +9,76 @@ from adapters.base import BaseAdapter
 from core.browser import launch_chromium_browser
 from config import HEADLESS
 
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
+
 class NextendersAdapter(BaseAdapter):
     """
     Adapter for Pattern 2 state platforms (Andhra Pradesh, Telangana, Bihar, Gujarat, Chhattisgarh).
-    Uses Playwright JS rendering to extract public tender notices from dynamic state portals.
+    Uses targeted HTTP/Playwright extraction to pull public tender notices from dynamic state portals.
     """
+    def _scrape_nprocure(self, target_limit: int, log_callback: Optional[Callable[[str], None]] = None) -> List[Dict[str, Any]]:
+        """Extracts live Gujarat (n)Procure tenders from tender.nprocure.com without hitting defunct www.nprocure.com."""
+        tenders: List[Dict[str, Any]] = []
+        seen_ids = set()
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+            "Referer": "https://tender.nprocure.com/",
+            "Origin": "https://tender.nprocure.com",
+        }
+        sess = requests.Session()
+        sess.verify = False
+        last_err: Optional[Exception] = None
+        for attempt in range(2):
+            try:
+                sess.get("https://tender.nprocure.com/", headers=headers, timeout=20)
+                r = sess.post("https://tender.nprocure.com/beforeLoginBidSubmissionClosingReport", headers=headers, timeout=25)
+                r.raise_for_status()
+                soup = BeautifulSoup(r.text, "html.parser")
+                current_org = "Government of Gujarat (nProcure)"
+                for tbl in soup.find_all("table"):
+                    for tr in tbl.find_all("tr"):
+                        tds = tr.find_all("td")
+                        if len(tds) == 1:
+                            org_txt = re.sub(r"\s+", " ", tds[0].get_text(" ", strip=True))
+                            if org_txt and "closing time" not in org_txt.lower():
+                                current_org = org_txt
+                            continue
+                        if len(tds) >= 5 and tds[0].get_text(strip=True).isdigit():
+                            tid = re.sub(r"\s+", " ", tds[1].get_text(" ", strip=True))
+                            title = re.sub(r"\s+", " ", tds[2].get_text(" ", strip=True))
+                            t_type = re.sub(r"\s+", " ", tds[3].get_text(" ", strip=True))
+                            close_dt = re.sub(r"\s+", " ", tds[4].get_text(" ", strip=True))
+                            if not tid or tid in seen_ids:
+                                continue
+                            seen_ids.add(tid)
+                            tenders.append({
+                                "source_portal": self.portal_name,
+                                "portal_id": self.portal_id,
+                                "source_pattern": self.pattern,
+                                "S.No": str(len(tenders) + 1),
+                                "Tender ID": tid,
+                                "Ref No": tid,
+                                "Title": (title or f"Gujarat Tender {tid}")[:300],
+                                "Organisation Chain": f"{current_org} ({t_type})" if t_type else current_org,
+                                "Tender Value (INR)": "Refer Notice",
+                                "Published Date": "",
+                                "Closing Date": close_dt,
+                                "Opening Date": "",
+                                "Link": "https://tender.nprocure.com/",
+                            })
+                            if len(tenders) >= target_limit:
+                                return tenders
+                if tenders:
+                    return tenders
+            except Exception as e:
+                last_err = e
+                if attempt == 0:
+                    time.sleep(1.0)
+                    continue
+        if last_err and not tenders:
+            raise last_err
+        return tenders
+
     def scrape(
         self,
         limit: Optional[int] = None,
@@ -23,6 +91,13 @@ class NextendersAdapter(BaseAdapter):
         target_limit = limit if (limit is not None and limit > 0) else 500
         u_lower = self.active_url.lower()
         self.log(f"Extracting notices from state portal: {self.active_url}", log_callback)
+
+        if "nprocure" in u_lower:
+            tenders = self._scrape_nprocure(target_limit, log_callback=log_callback)
+            if not tenders:
+                raise ValueError("No active public notices extracted from Gujarat nProcure portal")
+            self.log(f"Completed extraction ({len(tenders)} records).", log_callback)
+            return tenders
 
         tenders: List[Dict[str, Any]] = []
         seen_ids = set()

@@ -364,7 +364,7 @@ class BackgroundSyncManager:
                         audit_err = "CAPTCHA resolution limit exceeded"
                     elif "ERR_NAME_NOT_RESOLVED" in err_str or "NameResolutionError" in err_str or "getaddrinfo failed" in err_str:
                         audit_err = "DNS Name Resolution Failed (Domain inactive)"
-                    elif "ConnectionResetError" in err_str or "Connection reset" in err_str or "ERR_CONNECTION_RESET" in err_str:
+                    elif "ConnectionResetError" in err_str or "Connection reset" in err_str or "ERR_CONNECTION_RESET" in err_str or "ERR_CONNECTION_CLOSED" in err_str or "10054" in err_str:
                         audit_err = "Connection forcibly closed by remote host (IP / Cipher filter)"
                     elif "403" in err_str or "Forbidden" in err_str:
                         audit_err = "HTTP 403 Forbidden (WAF / Access Control Gate)"

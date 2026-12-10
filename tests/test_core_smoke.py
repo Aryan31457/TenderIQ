@@ -14,7 +14,8 @@ from core.background_sync import BackgroundSyncManager
 from core.database import ConsIntDatabase, parse_closing_date
 from core.db_backend import translate_sql_for_postgres
 from core.matcher import ConsIntKeywordMatcher
-from core.registry import PortalRegistry
+from core.registry import PortalRegistry, normalize_portal_url
+from adapters.gepnic import GePNICAdapter, _is_maintenance_html
 
 
 class CoreSmokeTests(unittest.TestCase):
@@ -141,6 +142,31 @@ class CoreSmokeTests(unittest.TestCase):
         pg_ins = translate_sql_for_postgres(ins)
         self.assertTrue(pg_ins.startswith("INSERT INTO kb_keywords"))
         self.assertIn("ON CONFLICT DO NOTHING", pg_ins)
+
+    def test_portal_url_aliases_and_nggepnic_helpers(self):
+        self.assertEqual(normalize_portal_url("https://www.nprocure.com/"), "https://tender.nprocure.com")
+        self.assertEqual(normalize_portal_url("https://eprocure.andaman.gov.in"), "https://eprocure.andamannicobar.gov.in")
+        self.assertEqual(normalize_portal_url("https://etender.ongc.co.in"), "https://tenders.ongc.co.in")
+        self.assertEqual(normalize_portal_url("https://etenders.gov.in"), "https://etenders.gov.in")
+
+        self.assertTrue(_is_maintenance_html("<html><body>Due to an emergency situation, the portal is currently under maintenance.</body></html>"))
+        self.assertFalse(_is_maintenance_html("<html><body>Active Tenders</body></html>"))
+
+        adapter = GePNICAdapter({"id": "p_test", "name": "Test GePNIC", "url": "https://etenders.gov.in", "active_url": "https://etenders.gov.in/eprocure/app", "pattern": "NIC_GePNIC"})
+        mapped = adapter._map_nggepnic_dto([{
+            "id": "abc",
+            "tenderId": "2026_CPPP_123",
+            "tenderRefNo": "REF/123",
+            "tenderTitle": "Hospital Software",
+            "orgChain": "Ministry of Health",
+            "tenderValue": "10,00,000",
+            "publishDate": "10-Dec-2026",
+            "closingDate": "20-Dec-2026",
+            "openingDate": "21-Dec-2026",
+        }], "https://etenders.gov.in")
+        self.assertEqual(len(mapped), 1)
+        self.assertEqual(mapped[0]["Tender ID"], "2026_CPPP_123")
+        self.assertEqual(mapped[0]["Link"], "https://etenders.gov.in/#/ActiveTenders")
 
 
 if __name__ == "__main__":

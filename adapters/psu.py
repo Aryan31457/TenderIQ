@@ -1,3 +1,4 @@
+import time
 import requests
 import urllib3
 import urllib.parse
@@ -10,9 +11,21 @@ urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 class PSUCustomAdapter(BaseAdapter):
     """
-    Adapter for specialized Central PSU portals (ISRO, BSNL, NHPC, GAIL, etc.).
+    Adapter for specialized Central PSU portals (ISRO, BSNL, NHPC, GAIL, ONGC, etc.).
     Uses targeted HTML table parsing tailored for each PSU's public notices.
     """
+    def _get_with_retry(self, url: str, headers: Dict[str, str], timeout: int = 20) -> requests.Response:
+        last_err: Optional[Exception] = None
+        for attempt in range(2):
+            try:
+                return requests.get(url, headers=headers, timeout=timeout, verify=False)
+            except Exception as e:
+                last_err = e
+                if attempt == 0:
+                    time.sleep(1.0)
+                    continue
+        raise last_err  # type: ignore[misc]
+
     def scrape(
         self,
         limit: Optional[int] = None,
@@ -23,17 +36,18 @@ class PSUCustomAdapter(BaseAdapter):
         **kwargs
     ) -> List[Dict[str, Any]]:
         target_limit = limit if (limit is not None and limit > 0) else 500
-        self.log(f"Extracting notices from PSU portal: {self.active_url}", log_callback)
+        target_url = "https://tenders.ongc.co.in/" if "ongc" in self.base_url.lower() else self.active_url
+        self.log(f"Extracting notices from PSU portal: {target_url}", log_callback)
 
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
         }
 
         tenders: List[Dict[str, Any]] = []
 
         try:
-            r = requests.get(self.active_url, headers=headers, timeout=15, verify=False)
+            r = self._get_with_retry(target_url, headers=headers, timeout=20)
             soup = BeautifulSoup(r.text, "html.parser")
 
             # Strategy for ISRO
@@ -260,6 +274,54 @@ class PSUCustomAdapter(BaseAdapter):
                             })
                             if len(tenders) >= target_limit:
                                 break
+
+            # Strategy for ONGC (tenders.ongc.co.in public NIT cards & tabs)
+            elif "ongc" in self.base_url.lower():
+                seen_ongc = set()
+                for box in soup.select("div.contentBox, #data1 a, #data2 a, #data5 a"):
+                    a_tag = box if box.name == "a" else box.find("a")
+                    if not a_tag:
+                        continue
+                    raw_txt = re.sub(r"\s+", " ", a_tag.get_text(" ", strip=True))
+                    if not raw_txt or raw_txt.upper() == "VIEW MORE" or len(raw_txt) < 6:
+                        continue
+                    href = a_tag.get("href", "")
+                    m_id = re.search(r"viewLatDetails\((\d+)", href)
+                    m_ref = re.search(r"\(([A-Z0-9/\-_]{5,})\)\s*$", raw_txt)
+                    tid = m_ref.group(1) if m_ref else (f"ONGC_{m_id.group(1)}" if m_id else f"ONGC_{len(tenders) + 1}")
+                    if tid in seen_ongc:
+                        continue
+                    seen_ongc.add(tid)
+                    meta_txt = ""
+                    if box.name != "a":
+                        ps = box.find_all("p")
+                        if len(ps) > 1:
+                            meta_txt = re.sub(r"\s+", " ", ps[1].get_text(" ", strip=True))
+                    bracket_vals = re.findall(r"\[([^\]]+)\]", meta_txt)
+                    loc = bracket_vals[0] if len(bracket_vals) >= 1 else ""
+                    pub_dt = bracket_vals[1] if len(bracket_vals) >= 2 else ""
+                    link = (
+                        href
+                        if href.startswith("http")
+                        else (urllib.parse.urljoin(target_url, href) if href.startswith("/") else target_url)
+                    )
+                    tenders.append({
+                        "source_portal": self.portal_name,
+                        "portal_id": self.portal_id,
+                        "source_pattern": self.pattern,
+                        "S.No": str(len(tenders) + 1),
+                        "Tender ID": tid,
+                        "Ref No": tid,
+                        "Title": raw_txt[:300],
+                        "Organisation Chain": f"ONGC - {loc}" if loc else "Oil and Natural Gas Corporation (ONGC)",
+                        "Tender Value (INR)": "Refer NIT",
+                        "Published Date": pub_dt,
+                        "Closing Date": "",
+                        "Opening Date": "",
+                        "Link": link,
+                    })
+                    if len(tenders) >= target_limit:
+                        break
 
             # Strategy for MSTC (eprochome/running_events.jsp & forth_events.jsp)
             elif "mstc" in self.base_url.lower():

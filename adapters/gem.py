@@ -81,7 +81,7 @@ class GeMAdapter(BaseAdapter):
             with sync_playwright() as p:
                 browser = launch_chromium_browser(p, headless=HEADLESS)
                 context = browser.new_context(ignore_https_errors=True)
-                context.set_default_timeout(20000)
+                context.set_default_timeout(25000)
                 page = context.new_page()
                 captured_docs: List[Dict[str, Any]] = []
 
@@ -95,17 +95,29 @@ class GeMAdapter(BaseAdapter):
                         except Exception:
                             pass
 
+                def wait_for_bids(timeout_ms: int = 18000):
+                    waited = 0
+                    while waited < timeout_ms and not captured_docs:
+                        page.wait_for_timeout(300)
+                        waited += 300
+
                 page.on("response", on_response)
-                page.goto(landing_url, timeout=30000, wait_until="domcontentloaded")
-                page.wait_for_timeout(4000)
+                page.goto(landing_url, timeout=35000, wait_until="domcontentloaded")
+                wait_for_bids(18000)
+
+                if not captured_docs:
+                    # Retry load once in case initial XHR stalled behind F5 ASM cookie setup
+                    page.goto(landing_url, timeout=35000, wait_until="domcontentloaded")
+                    wait_for_bids(18000)
 
                 if search_bid:
                     try:
                         search_box = page.locator("input#searchBid")
                         if search_box.count() > 0:
+                            captured_docs.clear()
                             search_box.fill(search_bid)
                             page.locator("button#searchBidRA, button:has-text('Search')").first.click()
-                            page.wait_for_timeout(3000)
+                            wait_for_bids(12000)
                     except Exception:
                         pass
 
@@ -126,7 +138,7 @@ class GeMAdapter(BaseAdapter):
                     except Exception:
                         pass
                     next_btn.click(timeout=10000)
-                    page.wait_for_timeout(3000)
+                    wait_for_bids(15000)
                     if not captured_docs:
                         break
                     self._parse_bid_docs(captured_docs, seen_bids, tenders, target_limit, landing_url)

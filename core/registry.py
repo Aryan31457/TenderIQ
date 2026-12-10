@@ -22,8 +22,25 @@ GEPNIC_HOSTS = [
     'tripuratenders.gov.in', 'etender.up.nic.in', 'uktenders.gov.in', 'wbtenders.gov.in',
     'etenders.chd.nic.in', 'ddtenders.gov.in', 'govtprocurement.delhi.gov.in', 'jktenders.gov.in',
     'tenders.ladakh.gov.in', 'tendersutl.gov.in', 'pudutenders.gov.in', 'manipurtenders.gov.in',
-    'eprocure.andaman.gov.in'
+    'eprocure.andaman.gov.in', 'eprocure.andamannicobar.gov.in'
 ]
+
+# Moved/retired domains mapped to their active official URLs
+PORTAL_URL_ALIASES = {
+    "eprocure.andaman.gov.in": "https://eprocure.andamannicobar.gov.in",
+    "www.nprocure.com": "https://tender.nprocure.com",
+    "nprocure.com": "https://tender.nprocure.com",
+    "etender.ongc.co.in": "https://tenders.ongc.co.in",
+}
+
+def normalize_portal_url(url: str) -> str:
+    """Rewrites known retired/broken portal domains to their active official hosts."""
+    u = (url or "").strip()
+    u_lower = u.lower()
+    for old_host, new_origin in PORTAL_URL_ALIASES.items():
+        if f"://{old_host}" in u_lower:
+            return new_origin
+    return u
 
 class PortalRegistry:
     """
@@ -55,7 +72,7 @@ class PortalRegistry:
         return "PSU_Custom"
 
     def _get_active_tenders_url(self, base_url: str, pattern: str) -> str:
-        clean_base = base_url.rstrip("/")
+        clean_base = normalize_portal_url(base_url).rstrip("/")
         if pattern == "NIC_GePNIC":
             if "/nicgep/app" in clean_base or "/eprocure/app" in clean_base:
                 if "page=" in clean_base:
@@ -78,12 +95,16 @@ class PortalRegistry:
             return "https://tender.telangana.gov.in/login.html"
         elif "eproc2.bihar" in clean_base:
             return "https://eproc2.bihar.gov.in/EPSV2Web/openarea/tenderListingPage.action"
+        elif "nprocure" in clean_base:
+            return "https://tender.nprocure.com"
         elif "cgstate" in clean_base:
             return "https://eproc.cgstate.gov.in/CHEPS/security/getSignInAction.do"
         elif "sailtenders" in clean_base:
             return "https://sailtenders.co.in/Home/AdvancedSearch"
         elif "mstcecommerce" in clean_base:
             return "https://www.mstcecommerce.com/eprochome/running_events.jsp"
+        elif "ongc" in clean_base:
+            return "https://tenders.ongc.co.in/"
         elif "nhpc" in clean_base:
             if "welcome/tender" in clean_base:
                 return clean_base
@@ -98,9 +119,9 @@ class PortalRegistry:
 
     def get_search_page_url(self, base_url: str, pattern: str = "") -> str:
         """Returns the permanent, non-expiring public search page endpoint for any portal."""
-        clean_base = base_url.rstrip("/")
+        clean_base = normalize_portal_url(base_url).rstrip("/")
         if not pattern:
-            pattern = self._detect_pattern(base_url, "", "")
+            pattern = self._detect_pattern(clean_base, "", "")
 
         if pattern == "NIC_GePNIC":
             if "/nicgep/" in clean_base:
@@ -118,6 +139,8 @@ class PortalRegistry:
             return "https://bidplus.gem.gov.in/all-bids"
         elif pattern == "Railways_IREPS":
             return "https://www.ireps.gov.in/eps/viewSearchActiveTenders.do"
+        elif "nprocure" in clean_base.lower():
+            return "https://tender.nprocure.com/"
         elif "isro" in clean_base.lower():
             return "https://eproc.isro.gov.in/home.html"
         elif "bsnl" in clean_base.lower():
@@ -125,7 +148,7 @@ class PortalRegistry:
         elif "powergrid" in clean_base.lower():
             return "https://etender.powergrid.in"
         elif "ongc" in clean_base.lower():
-            return "https://etender.ongc.co.in"
+            return "https://tenders.ongc.co.in/"
         elif "nhpc" in clean_base.lower():
             return "https://www.nhpcindia.com/welcome/tender"
         elif "gail" in clean_base.lower():
@@ -185,6 +208,7 @@ class PortalRegistry:
                     self._add_entry(name, u, p_type, remarks, sheet, seen_urls)
 
     def _add_entry(self, name: str, url: str, p_type: str, remarks: str, sheet: str, seen_urls: set):
+        url = normalize_portal_url(url)
         clean_url = url.rstrip("/")
         if clean_url in seen_urls:
             return

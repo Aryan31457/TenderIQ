@@ -1,3 +1,4 @@
+import time
 import requests
 import urllib3
 from typing import List, Dict, Any, Optional, Callable
@@ -23,9 +24,11 @@ class KPPPAdapter(BaseAdapter):
         self.log("Connecting to Karnataka KPPP portal...", log_callback)
 
         headers = {
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
             "Accept": "application/json, text/plain, */*",
-            "Referer": "https://kppp.karnataka.gov.in/"
+            "Content-Type": "application/json",
+            "Origin": "https://kppp.karnataka.gov.in",
+            "Referer": "https://kppp.karnataka.gov.in/",
         }
 
         tenders: List[Dict[str, Any]] = []
@@ -39,62 +42,83 @@ class KPPPAdapter(BaseAdapter):
             (f"{base}/works/search-eproc-tenders", "WORKS"),
         ]
 
-        headers["Content-Type"] = "application/json"
         session = requests.Session()
         session.verify = False
+        pages_limit = max_pages if (max_pages and max_pages > 0) else 3
 
         for api_url, cat in endpoints:
             if len(tenders) >= target_limit:
                 break
-            try:
-                per_cat_size = max(10, target_limit)
-                self.log(f"Querying KPPP {cat} endpoint: {api_url}", log_callback)
-                res = session.post(
-                    f"{api_url}?page=0&size={per_cat_size}&order-by-tender-publish=true",
-                    json={"category": cat, "status": "PUBLISHED"},
-                    headers=headers,
-                    timeout=15,
-                )
-                if res.status_code == 200:
-                    data = res.json()
-                    raw_items = data if isinstance(data, list) else (data.get("content") or data.get("data") or [])
-                    for item in raw_items:
-                        tid = str(item.get("tenderNumber") or item.get("id") or "").strip()
-                        if not tid or tid in seen_ids:
-                            continue
-                        seen_ids.add(tid)
-
-                        dept = item.get("deptName") or "Govt of Karnataka"
-                        loc = item.get("locationName") or ""
-                        org_chain = f"{dept} || {loc}" if loc else dept
-                        ecv = item.get("ecv")
-                        val_str = f"{ecv:,.0f}" if isinstance(ecv, (int, float)) else str(ecv or "Refer NIT")
-
-                        tenders.append({
-                            "source_portal": self.portal_name,
-                            "portal_id": self.portal_id,
-                            "source_pattern": self.pattern,
-                            "S.No": str(len(tenders) + 1),
-                            "Tender ID": tid,
-                            "Ref No": tid,
-                            "Title": str(item.get("title") or item.get("description") or tid)[:300],
-                            "Organisation Chain": org_chain,
-                            "Tender Value (INR)": val_str,
-                            "Published Date": str(item.get("publishedDate") or ""),
-                            "Closing Date": str(item.get("tenderClosureDate") or ""),
-                            "Opening Date": "",
-                            "Link": "https://kppp.karnataka.gov.in/#/portal/searchTender/live",
-                            "work_item_details": {
-                                "Title": str(item.get("title") or ""),
-                                "Work Description": str(item.get("description") or ""),
-                                "Product Category": str(item.get("categoryText") or cat),
-                                "Location": loc,
-                            },
-                        })
-                        if len(tenders) >= target_limit:
+            for page_idx in range(pages_limit):
+                if len(tenders) >= target_limit:
+                    break
+                remaining = target_limit - len(tenders)
+                page_size = max(10, min(50, remaining))
+                raw_items = None
+                for attempt in range(2):
+                    try:
+                        self.log(f"Querying KPPP {cat} endpoint (page={page_idx}, size={page_size}): {api_url}", log_callback)
+                        res = session.post(
+                            f"{api_url}?page={page_idx}&size={page_size}&order-by-tender-publish=true",
+                            json={"category": cat, "status": "PUBLISHED"},
+                            headers=headers,
+                            timeout=25,
+                        )
+                        if res.status_code == 200:
+                            data = res.json()
+                            raw_items = data if isinstance(data, list) else (data.get("content") or data.get("data") or [])
                             break
-            except Exception as e:
-                self.log(f"Endpoint {api_url} check: {e}", log_callback)
+                        if res.status_code >= 500 and attempt == 0:
+                            time.sleep(1.0)
+                            continue
+                        break
+                    except Exception as e:
+                        self.log(f"Endpoint {api_url} check: {e}", log_callback)
+                        if attempt == 0:
+                            time.sleep(1.0)
+                            continue
+
+                if not raw_items:
+                    break
+
+                for item in raw_items:
+                    tid = str(item.get("tenderNumber") or item.get("id") or "").strip()
+                    if not tid or tid in seen_ids:
+                        continue
+                    seen_ids.add(tid)
+
+                    dept = item.get("deptName") or "Govt of Karnataka"
+                    loc = item.get("locationName") or ""
+                    org_chain = f"{dept} || {loc}" if loc else dept
+                    ecv = item.get("ecv")
+                    val_str = f"{ecv:,.0f}" if isinstance(ecv, (int, float)) else str(ecv or "Refer NIT")
+
+                    tenders.append({
+                        "source_portal": self.portal_name,
+                        "portal_id": self.portal_id,
+                        "source_pattern": self.pattern,
+                        "S.No": str(len(tenders) + 1),
+                        "Tender ID": tid,
+                        "Ref No": tid,
+                        "Title": str(item.get("title") or item.get("description") or tid)[:300],
+                        "Organisation Chain": org_chain,
+                        "Tender Value (INR)": val_str,
+                        "Published Date": str(item.get("publishedDate") or ""),
+                        "Closing Date": str(item.get("tenderClosureDate") or ""),
+                        "Opening Date": "",
+                        "Link": "https://kppp.karnataka.gov.in/#/portal/searchTender/live",
+                        "work_item_details": {
+                            "Title": str(item.get("title") or ""),
+                            "Work Description": str(item.get("description") or ""),
+                            "Product Category": str(item.get("categoryText") or cat),
+                            "Location": loc,
+                        },
+                    })
+                    if len(tenders) >= target_limit:
+                        break
+
+                if len(raw_items) < page_size:
+                    break
 
         if not tenders:
             raise ValueError("KPPP public REST API endpoints unreachable or returned no live records")
