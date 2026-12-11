@@ -22,15 +22,22 @@ _CLOSING_DATE_FORMATS = (
     "%d-%b-%Y %H:%M:%S",
     "%d-%b-%Y %H:%M",
     "%d-%b-%Y",
+    "%d %b %Y %I:%M %p",
+    "%d %b %Y %H:%M:%S",
+    "%d %b %Y %H:%M",
+    "%d %b %Y",
+    "%d-%B-%Y %H:%M",
+    "%d-%B-%Y",
+    "%d %B %Y %H:%M",
+    "%d %B %Y",
     "%d-%m-%Y %I:%M %p",
     "%d-%m-%Y %H:%M:%S",
     "%d-%m-%Y %H:%M",
     "%d-%m-%Y",
+    "%Y-%m-%d %H:%M:%S.%f",
     "%Y-%m-%d %H:%M:%S",
     "%Y-%m-%d %H:%M",
     "%Y-%m-%d",
-    "%d-%B-%Y %H:%M",
-    "%d-%B-%Y",
     "%d/%m/%Y %H:%M:%S",
     "%d/%m/%Y %H:%M",
     "%d/%m/%Y",
@@ -42,10 +49,12 @@ _CLOSING_DATE_FORMATS = (
 )
 
 
-def parse_closing_date(date_str: Optional[str]) -> Optional[datetime]:
-    """Parses diverse portal closing-date formats into a datetime, or returns None."""
+def parse_closing_date(date_str: Optional[Any]) -> Optional[datetime]:
+    """Parses diverse portal date/timestamp formats into a naive datetime, or returns None."""
     if not date_str:
         return None
+    if isinstance(date_str, datetime):
+        return date_str.replace(tzinfo=None)
     clean = re.sub(r"\s+", " ", str(date_str).strip())
     clean = re.sub(r"\s+\d+\.\d+.*$", "", clean).strip()
     # Normalize SQL Server style milliseconds like '3:00:00:000PM' -> '3:00:00 PM'
@@ -59,6 +68,12 @@ def parse_closing_date(date_str: Optional[str]) -> Optional[datetime]:
             return datetime.strptime(clean, fmt)
         except ValueError:
             pass
+
+    try:
+        iso_dt = datetime.fromisoformat(clean.replace("Z", "+00:00"))
+        return iso_dt.replace(tzinfo=None)
+    except ValueError:
+        pass
 
     head_parts = clean.split("T")[0].split()
     part = head_parts[0] if head_parts else ""
@@ -439,7 +454,7 @@ class ConsIntDatabase:
             wildcard = f"%{search_query}%"
             params.extend([wildcard, wildcard, wildcard, wildcard])
 
-        query += " GROUP BY t.id ORDER BY t.id DESC LIMIT ?"
+        query += " GROUP BY t.id ORDER BY t.last_seen_at DESC, t.id DESC LIMIT ?"
         params.append(limit)
 
         with self.get_connection() as conn:

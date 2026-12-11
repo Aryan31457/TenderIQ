@@ -52,8 +52,33 @@ class CoreSmokeTests(unittest.TestCase):
         self.assertIsNotNone(parse_closing_date("05.12.2026"))
         self.assertIsNotNone(parse_closing_date("Dec 15 2026 3:00:00:000PM"))
         self.assertIsNotNone(parse_closing_date("Monday, December 7, 2026 2:00:00 PM"))
+        self.assertIsNotNone(parse_closing_date("10 Dec 2026"))
+        self.assertIsNotNone(parse_closing_date("2026-12-10T11:30:00.000+05:30"))
+        self.assertIsNotNone(parse_closing_date(datetime(2026, 12, 10, 18, 45, 17, 123456)))
         self.assertIsNone(parse_closing_date(""))
         self.assertIsNone(parse_closing_date("Refer NIT"))
+        self.assertIsNone(parse_closing_date("Electrical Wing"))
+
+        # Verify chronological ordering across mixed published_date formats
+        samples = [
+            {"id": 1, "published_date": "Electrical Wing", "first_seen_at": "2026-11-26 10:00:00"},
+            {"id": 2, "published_date": "27-Nov-2026 11:00 AM", "first_seen_at": "2026-11-27 06:00:00"},
+            {"id": 3, "published_date": "03-12-2026", "first_seen_at": "2026-12-04 09:55:27"},
+            {"id": 4, "published_date": "2026-12-10T08:17:57Z", "first_seen_at": "2026-12-10 09:00:00"},
+            {"id": 5, "published_date": "", "first_seen_at": "2026-12-11 10:00:00"},
+        ]
+        ordered = sorted(
+            samples,
+            key=lambda x: (
+                parse_closing_date(x.get("published_date"))
+                or parse_closing_date(x.get("first_seen_at"))
+                or datetime.min,
+                1 if parse_closing_date(x.get("published_date")) is not None else 0,
+                int(x.get("id") or 0),
+            ),
+            reverse=True,
+        )
+        self.assertEqual([x["id"] for x in ordered], [5, 4, 3, 2, 1])
 
     def test_database_fresh_init_and_expired_cleanup(self):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:

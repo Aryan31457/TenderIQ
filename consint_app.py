@@ -166,6 +166,20 @@ def parse_deadline(date_str: str):
 
     return 999, f"⏳ {clean[:16]}", "badge-buyer"
 
+def parse_published_sort_key(tender: dict):
+    """Sort key for 'Newest Published': parses diverse date formats with seen-timestamp fallback."""
+    pub_dt = parse_closing_date(tender.get("published_date"))
+    effective_dt = (
+        pub_dt
+        or parse_closing_date(tender.get("first_seen_at"))
+        or parse_closing_date(tender.get("last_seen_at"))
+    )
+    return (
+        effective_dt or datetime.min,
+        1 if pub_dt is not None else 0,
+        int(tender.get("id") or 0),
+    )
+
 def format_inr(val_str: str) -> str:
     """Formats numeric Indian rupee strings into readable Crores/Lakhs chips."""
     if not val_str or str(val_str).lower() in ('na', 'none', 'refer nit', 'refer notice', '0', ''):
@@ -691,7 +705,7 @@ if nav == "marketplace":
     if sort_opt == "⏳ Closing Soonest":
         tenders_data.sort(key=lambda x: parse_deadline(x.get("closing_date", ""))[0])
     elif sort_opt == "📅 Newest Published":
-        tenders_data.sort(key=lambda x: str(x.get("published_date") or ""), reverse=True)
+        tenders_data.sort(key=parse_published_sort_key, reverse=True)
     elif sort_opt == "💰 Budget: High to Low":
         tenders_data.sort(key=lambda x: parse_val_numeric(x.get("tender_value", "")), reverse=True)
     elif sort_opt == "💸 Budget: Low to High":
